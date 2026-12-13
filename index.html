@@ -3240,10 +3240,33 @@ const BRIDGES=[
 const RAMPS=[-1050,-560,-180,200,520,1000];
 const ZONES={flower:{x0:-300,x1:-172,z0:290,z1:420},event:{x0:172,x1:320,z0:290,z1:420},ashram:{x0:-300,x1:-172,z0:-1250,z1:-1100},open:{x0:0,x1:0,z0:9e5,z1:9e5},showroom:{x0:-242,x1:-172,z0:52,z1:150}};
 const atalZ=()=>{const b=BRIDGES.find(q=>q.type==='atal');return b?b.z:350};
+/* west Riverfront Road bends inland past the Flower Park (Paldi), as surveyed in riverfront_west: |x| of its centre by z, 146 (straight) elsewhere */
+let WRT=null;const WR0=-4000;
+function wRoadX(z){if(!WRT)return 146;const f=(z-WR0)/5,i=Math.floor(f);if(i<0||i>=WRT.length-1)return 146;return WRT[i]+(WRT[i+1]-WRT[i])*(f-i)}
+const rdX=(x,z)=>x<0?wRoadX(z):146;
+function inWPark(x,z){return x<-W.WALL_END&&-x<wRoadX(z)-10}
+function wHit(x0,x1,z0,z1){for(let z=z0;z<=z1+.01;z+=Math.max(2,(z1-z0)/4)){const r=wRoadX(z);if(r>147&&x1>-(r+12))return true}return false}
+/* the park keeps its ground clear for the flower-show dome and sculptures and the Atal Bridge landing */
+function parkClear(x,z,m){if(x>-152&&Math.abs(z-atalZ())<12)return false;const Z=ZONES.flower,cx=(Z.x0+Z.x1)/2,cz=(Z.z0+Z.z1)/2;if(Math.hypot((x-cx)/(36+m),(z-cz)/(25+m))<1)return false;
+  return ![[Z.x1-3,Z.z0+22,9],[Z.x0+20,Z.z1-24,7],[Z.x1-20,Z.z1-25,7],[Z.x0+20,Z.z0+26,6],[Z.x1-24,Z.z0+48,9]].some(c=>Math.hypot(x-c[0],z-c[1])<c[2]+m)}
+/* Atal Bridge's S-shaped deck: z offset by x, zero where it lands on each wall */
+const atalOff=x=>Math.abs(x)<W.WALL_END?14.5*Math.sin(Math.PI*x/W.WALL_END):0;
+const bOff=(b,x)=>b.type==='atal'?atalOff(x):0;
 function applyMapData(d){MAPDATA=d;W.ZMAX=d.half-60;W.XMAX=1100;ZLEN=W.ZMAX*2+1000;ZOFF=W.ZMAX+250;
   BRIDGES.splice(0,BRIDGES.length,...d.bridges);
   const r=[];for(let z=-W.ZMAX+200;z<W.ZMAX-200;z+=470){if(BRIDGES.every(b=>z+100<b.z-b.w/2-12||z-10>b.z+b.w/2+12))r.push(Math.round(z))}RAMPS.splice(0,RAMPS.length,...r);
-  const az=atalZ();Object.assign(ZONES.flower,{x0:-290,x1:-172,z0:az-175,z1:az-12});Object.assign(ZONES.event,{x0:-290,x1:-172,z0:az+18,z1:az+200});Object.assign(ZONES.open,{x0:172,x1:370,z0:az-230,z1:az+230});
+  const az=atalZ();Object.assign(ZONES.flower,{x0:-290,x1:-172,z0:az-175,z1:az-12});Object.assign(ZONES.event,{x0:-290,x1:-172,z0:az+18,z1:az+200});
+  if(d.wpark){const K=[[-600,146],[-520,202],[-470,210],[-425,218],[-375,231],[-300,250],[210,250],[330,146]].map(k=>[az+k[0],k[1]]);
+    const lin=z=>{if(z<=K[0][0])return 146;for(let i=1;i<K.length;i++)if(z<=K[i][0]){const a=K[i-1],b=K[i];return a[1]+(b[1]-a[1])*(z-a[0])/(b[0]-a[0])}return 146};
+    const raw=[];for(let z=WR0;z<=-WR0;z+=5)raw.push(lin(z));WRT=raw.map((v,i)=>{let t=0,n=0;for(let j=i-8;j<=i+8;j++)if(j>=0&&j<raw.length){t+=raw[j];n++}return t/n});
+    Object.assign(ZONES.flower,{x0:-236,x1:-140,z0:az-300,z1:az-14});Object.assign(ZONES.event,{x0:-236,x1:-140,z0:az+20,z1:az+190});
+    /* city streets that ran up to the old road now stop at the bent road's outer kerb */
+    const inPk=(x,z)=>x<0&&wRoadX(z)>147&&-x<wRoadX(z)+10.5,R2=[];
+    const bd=(ax,az2,bx,bz)=>{let lo=0,hi=1;const ia=inPk(ax,az2);for(let k=0;k<20;k++){const m=(lo+hi)/2;if(inPk(ax+(bx-ax)*m,az2+(bz-az2)*m)===ia)lo=m;else hi=m}return [+(ax+(bx-ax)*hi).toFixed(1),+(az2+(bz-az2)*hi).toFixed(1)]};
+    for(const r of d.roads){let run=null;for(let i=1;i<r.length;i+=2){const x=r[i],z=r[i+1],o=!inPk(x,z);if(i===1){if(o)run=[r[0],x,z];continue}
+      const po=!inPk(r[i-2],r[i-1]);if(po&&o)run.push(x,z);else if(po){run.push(...bd(r[i-2],r[i-1],x,z));R2.push(run);run=null}else if(o)run=[r[0],...bd(r[i-2],r[i-1],x,z),x,z]}
+      if(run)R2.push(run)}
+    d.roads=R2.filter(r=>r.length>=5);d.parks=d.parks.filter(pk=>{let x=0,z=0;for(let i=0;i<pk.length;i+=2){x+=pk[i];z+=pk[i+1]}return !inPk(2*x/pk.length,2*z/pk.length)})}Object.assign(ZONES.open,{x0:172,x1:370,z0:az-230,z1:az+230});
   ZONES.ashram.z0=ZONES.ashram.z1=9e5;
   BRT_ST.splice(0,BRT_ST.length);for(let k=0;k<6;k++)BRT_ST.push(Math.round(-W.ZMAX*.8+k*W.ZMAX*1.6/5));
 }
@@ -3274,7 +3297,7 @@ function probe(x,z,y,step){
       if(!ramp)c(ax<SLOPE0?W.PROM_Y:W.PROM_Y+(W.CITY_Y-W.PROM_Y)*(ax-SLOPE0)/(W.WALL_END-SLOPE0),true);
     }else c(W.CITY_Y,true);
   }
-  if(ax<W.WALL_END+1)for(const b of BRIDGES)if(Math.abs(z-b.z)<b.w/2)c(W.DECK_Y,false);
+  if(ax<W.WALL_END+1)for(const b of BRIDGES)if(Math.abs(z-b.z-bOff(b,x))<b.w/2)c(W.DECK_Y,false);
   const arr=grid.get(gk(Math.floor(x/GRID),Math.floor(z/GRID)));
   if(arr)for(const b of arr)if(!b.off&&x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&(b.c===undefined||(Math.abs((x-b.cx)*b.c-(z-b.cz)*b.s)<b.hw&&Math.abs((x-b.cx)*b.s+(z-b.cz)*b.c)<b.hd)))c(b.top,true);
   PB.ground=g;PB.blocked=bl;return PB}
@@ -3282,7 +3305,7 @@ function terrainY(x,z){const ax=Math.abs(x);if(ax<W.RIVER)return 0;if(ax<SLOPE0)
 function railBlock(ox,oz,nx,nz,y){
   const ao=Math.abs(ox),an=Math.abs(nx);
   if(y<W.PROM_Y+1&&y>W.PROM_Y-1&&ao>=110.7&&an<110.7)return true;
-  if(y>W.DECK_Y-1.2&&an<W.WALL_END-1)for(const b of BRIDGES){const lim=b.w/2-.45;if(Math.abs(oz-b.z)<=lim&&Math.abs(nz-b.z)>lim)return true}
+  if(y>W.DECK_Y-1.2&&an<W.WALL_END-1)for(const b of BRIDGES){const lim=b.w/2-.45;if(Math.abs(oz-b.z-bOff(b,ox))<=lim&&Math.abs(nz-b.z-bOff(b,nx))>lim)return true}
   return false}
 
 // ================= BUILD WORLD =================
@@ -3307,15 +3330,20 @@ function buildGround(){
   const roadM=off(new T.MeshStandardMaterial({map:roadT,roughness:.92}),2);
   const grassM=off(new T.MeshStandardMaterial({map:grassT,roughness:1}),1);
   const groundM=new T.MeshStandardMaterial({map:groundT,roughness:.97});
+  const rib=(cx,w,uw,vs,y,mat)=>{const pos=[],uv=[],idx=[];let v=0,px=0,pz=null;const zs=[-ZLEN/2];for(let z=-ZLEN/2+5;z<ZLEN/2;z+=5)zs.push(z);zs.push(ZLEN/2);
+    zs.forEach((z,i)=>{const x=cx(z);if(pz!==null)v+=Math.hypot(x-px,z-pz)/vs;pos.push(x-w/2,y,z,x+w/2,y,z);uv.push(0,v,uw,v);if(i)idx.push(2*i-2,2*i,2*i-1,2*i-1,2*i,2*i+1);px=x;pz=z});
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new T.Mesh(g,mat);m.receiveShadow=true;scene.add(m)};
   for(const s of [-1,1]){
     const pw=W.WALL_END-W.RIVER;
     const prom=new T.Mesh(new T.BoxGeometry(pw,W.PROM_Y+5,ZLEN),[stoneM,stoneM,promTop,stoneM,stoneM,stoneM]);
     prom.position.set(s*(W.RIVER+pw/2),(W.PROM_Y-5)/2,0);prom.receiveShadow=true;scene.add(prom);
     const sl=Math.hypot(W.WALL_END-SLOPE0,W.CITY_Y-W.PROM_Y),ang=Math.atan2(W.CITY_Y-W.PROM_Y,W.WALL_END-SLOPE0);
     const slope=new T.Mesh(new T.PlaneGeometry(sl,ZLEN).rotateX(-Math.PI/2),slopeM);slope.rotation.z=s*ang;slope.position.set(s*(SLOPE0+W.WALL_END)/2,(W.PROM_Y+W.CITY_Y)/2,0);slope.receiveShadow=true;scene.add(slope);
+    if(s<0&&WRT){rib(z=>-wRoadX(z),20,1,16,W.CITY_Y+.01,off(new T.MeshStandardMaterial({map:tex(roadTexCanvas(),[1,1]),roughness:.92}),2));rib(z=>-wRoadX(z)-17,14,2,7,W.CITY_Y+.01,off(new T.MeshStandardMaterial({map:tex(grassCanvas(),[1,1]),roughness:1}),1));
+      const gw=W.XMAX+500-W.WALL_END;const gr=new T.Mesh(new T.PlaneGeometry(gw,ZLEN+1200).rotateX(-Math.PI/2),groundM);gr.position.set(-(W.WALL_END+gw/2),W.CITY_Y,0);gr.receiveShadow=true;scene.add(gr)}else{
     const road=new T.Mesh(new T.PlaneGeometry(20,ZLEN).rotateX(-Math.PI/2),roadM);road.position.set(s*146,W.CITY_Y+.01,0);road.receiveShadow=true;scene.add(road);
     const gar=new T.Mesh(new T.PlaneGeometry(14,ZLEN).rotateX(-Math.PI/2),grassM);gar.position.set(s*163,W.CITY_Y+.01,0);gar.receiveShadow=true;scene.add(gar);
-    const gw=W.XMAX+500-156;const gr=new T.Mesh(new T.PlaneGeometry(gw,ZLEN+1200).rotateX(-Math.PI/2),groundM);gr.position.set(s*(156+gw/2),W.CITY_Y,0);gr.receiveShadow=true;scene.add(gr);
+    const gw=W.XMAX+500-156;const gr=new T.Mesh(new T.PlaneGeometry(gw,ZLEN+1200).rotateX(-Math.PI/2),groundM);gr.position.set(s*(156+gw/2),W.CITY_Y,0);gr.receiveShadow=true;scene.add(gr)}
     // ramps
     const rampT=tex(concreteCanvas(),[1/8,1/8]);const rampM=new T.MeshStandardMaterial({map:rampT,roughness:.9});
     for(const z0 of RAMPS){
@@ -3390,7 +3418,7 @@ function buildCityData(){
   const GL=['#7f9db2','#6b8ba0','#94aebf','#5d7d8e','#86a0a8'];const tanks=[],mums=[];
   for(const b of MAPDATA.buildings){const [cx,cz,w,dp,ry,h,kind,sd]=b;if(Math.abs(cz)>W.ZMAX+250)continue;if(metroBox(cx+RFX,cz+RFZ,w,dp,ry))continue;
     const c=Math.cos(ry),s=Math.sin(ry),hw=w/2,hd=dp/2,ex=Math.abs(c)*hw+Math.abs(s)*hd,ez=Math.abs(s)*hw+Math.abs(c)*hd;
-    if(cx+ex>BRT_X-9&&cx-ex<BRT_X+9)continue;
+    if(cx+ex>BRT_X-9&&cx-ex<BRT_X+9)continue;if(cx<0&&wHit(cx-ex,cx+ex,cz-ez,cz+ez))continue;
     let zh=false;for(const k in ZONES){const Z=ZONES[k];if(cx+ex>Z.x0&&cx-ex<Z.x1&&cz+ez>Z.z0&&cz-ez<Z.z1)zh=true}if(zh)continue;
     const glass=kind===1&&h>30&&sd%3===0,pal=glass?GL:(cx<0?WEST:EAST);const col=C(pal[sd%pal.length]).multiplyScalar(.9+(sd%13)/80);
     const o={x0:cx-ex,x1:cx+ex,z0:cz-ez,z1:cz+ez,top:W.CITY_Y+h,h,col,cx,cz,w,d:dp,ry,c,s,hw,hd};(glass?GLS:BLD).push(o);addCol(o);
@@ -3407,7 +3435,7 @@ function buildCityData(){
   OCC={free,mark};
   for(const s of [-1,1]){const E_=s>0;for(let ax=186;ax<1060;ax+=E_?rr(13,19):rr(26,34))for(let z=-W.ZMAX-250;z<W.ZMAX+250;z+=E_?rr(11,17):rr(22,32)){
     if(rnd()<(E_?.1:.2))continue;const w=E_?rr(8,13):rr(12,24),dp=E_?rr(8,12):rr(12,22),cx=s*(ax+w/2),cz=z+dp/2,x0=cx-w/2,x1=cx+w/2,z0=cz-dp/2,z1=cz+dp/2;
-    if(x1>BRT_X-9&&x0<BRT_X+9)continue;let zh=false;for(const k in ZONES){const Z=ZONES[k];if(x1>Z.x0&&x0<Z.x1&&z1>Z.z0&&z0<Z.z1)zh=true}if(zh)continue;
+    if(x1>BRT_X-9&&x0<BRT_X+9)continue;if(cx<0&&wHit(x0,x1,z0,z1))continue;let zh=false;for(const k in ZONES){const Z=ZONES[k];if(x1>Z.x0&&x0<Z.x1&&z1>Z.z0&&z0<Z.z1)zh=true}if(zh)continue;
     if(BRIDGES.some(b=>Math.abs(cz-b.z)<b.w/2+dp/2+4)&&Math.abs(cx)<270)continue;
     if(!free(x0,x1,z0,z1))continue;
     const h=Math.max(2,Math.round((s<0?rr(10,30):rr(6.6,14))/3.3))*3.3,pal=s<0?WEST:EAST,col=C(pick(pal)).multiplyScalar(rr(.88,1.05));
@@ -3477,19 +3505,20 @@ function buildTrees(){
   const streetNear=z=>streetsZ.some(st=>Math.abs(z-st.z)<st.w/2+1.5);
   const rampNear=z=>RAMPS.some(z0=>z>z0-3&&z<z0+93);
   for(const s of [-1,1]){
-    for(let z=-W.ZMAX-500;z<W.ZMAX+500;z+=rr(7,12)){if(!bridgeNear(z,4))TREES_N.push([s*rr(158,168),W.CITY_Y,z,rr(.85,1.3)])}
-    for(let z=-W.ZMAX-200;z<W.ZMAX+200;z+=rr(14,20)){if(!bridgeNear(z,5)&&!rampNear(z))TREES_N.push([s*rr(121,126.5),W.PROM_Y,z,rr(.7,1.05)])}
+    for(let z=-W.ZMAX-500;z<W.ZMAX+500;z+=rr(7,12)){if(!bridgeNear(z,4))TREES_N.push([s*(rdX(s,z)+rr(12,22)),W.CITY_Y,z,rr(.85,1.3)])}
+    for(let z=-W.ZMAX-200;z<W.ZMAX+200;z+=rr(14,20)){{const x=s*rr(121,126.5);if(!BRIDGES.some(b=>Math.abs(z-b.z-bOff(b,x))<b.w/2+5)&&!rampNear(z))TREES_N.push([x,W.PROM_Y,z,rr(.7,1.05)])}}
     if(!MAPDATA)for(let i=0;i<4;i++)for(const side of [-1,1]){if(i===0&&side<0)continue;const x=AV[i]+side*8.5;
       for(let z=-1700;z<1700;z+=rr(16,24)){if(rnd()<.5&&!streetNear(z)&&!inZ(s*x,z,ZONES.flower)&&!inZ(s*x,z,ZONES.event))TREES_F.push([s*x,W.CITY_Y,z,rr(.8,1.2)])}}
   }
   if(MAPDATA)for(const r of MAPDATA.roads){const w=r[0];if(w<9)continue;const p=r.slice(1);
     for(let i=0;i<p.length-2;i+=2){const dx=p[i+2]-p[i],dz=p[i+3]-p[i+1],L=Math.hypot(dx,dz);if(L<.1)continue;const nx=-dz/L,nz=dx/L;
       for(let t=rr(0,10);t<L;t+=22)for(const sd of [-1,1]){if(rnd()<.5||TREES_F.length>3800)continue;const tx=p[i]+dx*t/L+nx*sd*(w/2+2.5),tz=p[i+1]+dz*t/L+nz*sd*(w/2+2.5);
-        if(Math.abs(tx)<172||Math.abs(tx)>W.XMAX||Math.abs(tz)>W.ZMAX+200||inZ(tx,tz,ZONES.showroom))continue;if(probe(tx,tz,100,0).ground>W.CITY_Y+.5)continue;TREES_F.push([tx,W.CITY_Y,tz,rr(.8,1.25)])}}}
+        if(wHit(tx,tx,tz,tz)||Math.abs(tx)<172||Math.abs(tx)>W.XMAX||Math.abs(tz)>W.ZMAX+200||inZ(tx,tz,ZONES.showroom))continue;if(probe(tx,tz,100,0).ground>W.CITY_Y+.5)continue;TREES_F.push([tx,W.CITY_Y,tz,rr(.8,1.25)])}}}
   if(MAPDATA&&OCC)for(let k=0;k<9000&&TREES_F.length<4800;k++){const s=rnd()<.8?-1:1,tx=s*rr(180,1050),tz=rr(-W.ZMAX-200,W.ZMAX+200);
     if(inZ(tx,tz,ZONES.event)||inZ(tx,tz,ZONES.open)||inZ(tx,tz,ZONES.showroom))continue;if(OCC.free(tx-2.5,tx+2.5,tz-2.5,tz+2.5)){TREES_F.push([tx,W.CITY_Y,tz,rr(.9,1.45)]);OCC.mark(tx-2.5,tx+2.5,tz-2.5,tz+2.5)}}
   if(!MAPDATA)for(let i=0;i<70;i++){const Z=ZONES.ashram;TREES_N.push([rr(Z.x0+4,Z.x1-4),W.CITY_Y,rr(Z.z0+4,Z.z1-4),rr(1,1.6)])}
-  for(let i=0;i<40;i++){const Z=ZONES.flower,e=rnd()<.5;TREES_N.push([e?rr(Z.x0,Z.x1):(rnd()<.5?Z.x0+3:Z.x1-3),W.CITY_Y,e?(rnd()<.5?Z.z0+3:Z.z1-3):rr(Z.z0,Z.z1),rr(.9,1.3)])}
+  if(WRT&&MAPDATA.wpark){for(const t of MAPDATA.wpark.trees)if(inWPark(t[0],t[1])&&-t[0]<wRoadX(t[1])-13&&!inZ(t[0],t[1],ZONES.event)&&parkClear(t[0],t[1],3))TREES_N.push([t[0],W.CITY_Y,t[1],clamp(t[2]/8,.75,1.5)])}
+  else for(let i=0;i<40;i++){const Z=ZONES.flower,e=rnd()<.5;TREES_N.push([e?rr(Z.x0,Z.x1):(rnd()<.5?Z.x0+3:Z.x1-3),W.CITY_Y,e?(rnd()<.5?Z.z0+3:Z.z1-3):rr(Z.z0,Z.z1),rr(.9,1.3)])}
   const trunk=new T.CylinderGeometry(.16,.26,1,6).translate(0,.5,0),blob=blobGeo();
   const GREENS=['#3f5d26','#4b6b2c','#56742f','#3a5522','#62803a','#4d6a35'].map(C);
   for(const [list,layer] of [[TREES_N,0],[TREES_F,1]]){
@@ -3506,9 +3535,10 @@ function buildTrees(){
 
 function buildLamps(){
   for(const s of [-1,1]){
-    for(let z=-W.ZMAX-200;z<W.ZMAX+200;z+=28){if(BRIDGES.some(b=>Math.abs(z-b.z)<b.w/2+2))continue;LAMPS.push({x:s*111.6,y:W.PROM_Y,z,h:4.6,ax:0,az:0,pool:6})}
-    for(let z=-W.ZMAX-200;z<W.ZMAX+200;z+=36){if(BRIDGES.some(b=>Math.abs(z-b.z)<b.w/2+3))continue;LAMPS.push({x:s*157,y:W.CITY_Y,z,h:9,ax:-s*3,az:0,pool:10})}
+    for(let z=-W.ZMAX-200;z<W.ZMAX+200;z+=28){if(BRIDGES.some(b=>Math.abs(z-b.z-bOff(b,s*111.6))<b.w/2+2))continue;LAMPS.push({x:s*111.6,y:W.PROM_Y,z,h:4.6,ax:0,az:0,pool:6})}
+    for(let z=-W.ZMAX-200;z<W.ZMAX+200;z+=36){if(BRIDGES.some(b=>Math.abs(z-b.z)<b.w/2+3))continue;LAMPS.push({x:s*(rdX(s,z)+11),y:W.CITY_Y,z,h:9,ax:-s*3,az:0,pool:10})}
   }
+  if(WRT&&MAPDATA.wpark)for(const l of MAPDATA.wpark.lamps)if(inWPark(l[0],l[1])&&parkClear(l[0],l[1],1))LAMPS.push({x:l[0],y:W.CITY_Y,z:l[1],h:4.6,ax:0,az:0,pool:6});
   for(const b of BRIDGES){if(b.type!=='concrete')continue;for(let x=-120;x<=120;x+=34)for(const sz of [-1,1])LAMPS.push({x,y:W.DECK_Y+(b.type==='concrete'?1:0),z:b.z+sz*(b.w/2-.4),h:7,ax:0,az:-sz*2,pool:9})}
   const pole=new T.CylinderGeometry(.07,.11,1,6).translate(0,.5,0);
   const pm=inst(pole,std('#5c6064',.5,.6),LAMPS.length,{cast:true});
@@ -3554,12 +3584,14 @@ function buildBridges(){
         B.add('glowE',new T.SphereGeometry(.2,10,8),'#ffd9a0',M4(x,top+5.75,zz))}}
     }else if(b.type==='atal'){
       const WH='#e8ecee';
-      B.add('steel',new T.BoxGeometry(L,1.0,12.6),'#d4d8db',M4(0,top-.5,b.z));
-      for(const sz of [-1,1]){B.add('steel',cyl(V(-136,top-1.3,b.z+sz*5.4),V(136,top-1.3,b.z+sz*5.4),.28,8),WH);
+      const wp=g=>{const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)+atalOff(p.getX(i)));p.needsUpdate=true;return g};
+      B.add=function(k,g,c,m){const q=g.index?g.toNonIndexed():g;if(m)q.applyMatrix4(m);return Builder.prototype.add.call(this,k,wp(q),c)};   /* every Atal piece is bent into the S; undone below */
+      B.add('steel',new T.BoxGeometry(L,1.0,12.6,90,1,1),'#d4d8db',M4(0,top-.5,b.z));
+      for(const sz of [-1,1]){B.add('steel',new T.TubeGeometry(new T.LineCurve3(V(-136,top-1.3,b.z+sz*5.4),V(136,top-1.3,b.z+sz*5.4)),90,.28,8),WH);
         for(let x=-128;x<=128;x+=8)B.add('steel',cyl(V(x,top-1.3,b.z+sz*5.4),V(x+4,top-.2,b.z+sz*6.0),.1,6),WH)}
       for(const px of [-64,64]){const hgt=top-4.5+4;B.add('conc',new T.BoxGeometry(4,hgt,6),'#a7adb0',M4(px,-4+hgt/2,b.z));
         for(const sz of [-1,1])for(const dx of [-1,1])B.add('steel',cyl(V(px+dx*1.5,top-4.5,b.z+sz*2.5),V(px+dx*16,top-1.3,b.z+sz*5.4),.3,8),WH)}
-      for(const sz of [-1,1]){B.add('steel',new T.BoxGeometry(L,.08,.08),'#c8ced2',M4(0,top+1.1,b.z+sz*5.9));for(let x=-134;x<=134;x+=2.2)B.add('steel',new T.BoxGeometry(.05,1.1,.05),'#c8ced2',M4(x,top+.55,b.z+sz*5.9))}
+      for(const sz of [-1,1]){B.add('steel',new T.BoxGeometry(L,.08,.08,90,1,1),'#c8ced2',M4(0,top+1.1,b.z+sz*5.9));for(let x=-134;x<=134;x+=2.2)B.add('steel',new T.BoxGeometry(.05,1.1,.05),'#c8ced2',M4(x,top+.55,b.z+sz*5.9))}
       const H=x=>4.8+4.6*Math.exp(-(((x-30)/80)**2))+.8*Math.sin(x*.03);
       const PL=4.6,xs=[];for(let x=-134;x<=134.01;x+=PL)xs.push(x);
       const bot=(x,sz)=>V(x,top+1.2,b.z+sz*6.0),tp=(x,sz)=>V(x,top+H(x),b.z+sz*4.3);
@@ -3571,7 +3603,7 @@ function buildBridges(){
       const ledGeos=[];
       for(const t of tubes){let g,g2;if(Array.isArray(t[0])){const cv=new T.CatmullRomCurve3(t[0]);g=new T.TubeGeometry(cv,t[0].length*2,t[1],8);g2=new T.TubeGeometry(cv,t[0].length*2,t[1]*1.25,6)}
         else{g=cyl(t[0],t[1],t[2],8);g2=cyl(t[0],t[1],t[2]*1.25,6)}
-        B.add('steel',g,WH);g2.deleteAttribute('uv');ledGeos.push(g2)}
+        B.add('steel',g,WH);g2.deleteAttribute('uv');ledGeos.push(wp(g2))}
       // fabric triangles: top and bottom triangle of every X cell, plus roof panels
       const PAL=['#e63946','#ff9f1c','#ffd23f','#5cb85c','#2ec4b6','#3a86ff','#d62aa1'].map(C);
       const pos=[],col=[];const tri=(a,b2,c2,cc)=>{for(const q of [a,b2,c2]){pos.push(q.x,q.y,q.z);col.push(cc.r,cc.g,cc.b)}};
@@ -3581,32 +3613,47 @@ function buildBridges(){
           tri(T0,T1,M,cc);if(i%2===0)tri(B0,B1,M,cc2)}
         const L0=tp(xs[i],-1),L1=tp(xs[i+1],-1),R0=tp(xs[i],1),R1=tp(xs[i+1],1),M=mid(L0,L1,R0,R1);
         tri(L0,L1,M,PAL[(i+1)%PAL.length]);tri(R0,R1,M,PAL[(i+4)%PAL.length])}
-      const fg=new T.BufferGeometry();fg.setAttribute('position',new T.Float32BufferAttribute(pos,3));fg.setAttribute('color',new T.Float32BufferAttribute(col,3));fg.computeVertexNormals();
+      const fg=new T.BufferGeometry();fg.setAttribute('position',new T.Float32BufferAttribute(pos,3));fg.setAttribute('color',new T.Float32BufferAttribute(col,3));wp(fg);fg.computeVertexNormals();
       const fgDay=fg.clone();{const ca=fgDay.attributes.color;for(let k=0;k<ca.count;k++)ca.setXYZ(k,lerp(ca.getX(k),.92,.6),lerp(ca.getY(k),.92,.6),lerp(ca.getZ(k),.92,.6))}
       const fab=new T.Mesh(fgDay,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.7,transparent:true,opacity:.6}));fab.castShadow=true;scene.add(fab);
       fabricGlow=new T.Mesh(fg,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));scene.add(fabricGlow);
       ledMat=new T.ShaderMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false,uniforms:{uTime:{value:0},uI:{value:0}},vertexShader:'varying float vX;varying float vY;void main(){vX=position.x;vY=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
         fragmentShader:'uniform float uTime,uI;varying float vX;varying float vY;vec3 hsv(vec3 c){vec3 p=abs(fract(c.xxx+vec3(1.,2./3.,1./3.))*6.-3.);return c.z*mix(vec3(1.),clamp(p-1.,0.,1.),c.y);}void main(){float h=fract(vX*0.0032-uTime*0.05);gl_FragColor=vec4(hsv(vec3(h,0.75,1.0))*uI,1.0);}'});
       scene.add(new T.Mesh(T.BufferGeometryUtils.mergeBufferGeometries(ledGeos),ledMat));
+      {const gl=[];for(const sz of [-1,1])gl.push(new T.BoxGeometry(L,1.05,.04,90,1,1).translate(0,top+.55,b.z+sz*5.75));   /* glass parapet inside the handrail */
+       scene.add(new T.Mesh(wp(T.BufferGeometryUtils.mergeBufferGeometries(gl)),new T.MeshStandardMaterial({color:C('#bfe3ea'),transparent:true,opacity:.28,roughness:.05,metalness:.2,depthWrite:false})))}
+      delete B.add;
     }
     // deck road surface
     const len=L,wd=b.type==='atal'?11.6:b.w-.8;
     const mat=new T.MeshStandardMaterial({map:b.type==='atal'?tex(pavingCanvas(),[len/8,wd/8]):tex(stC,[len/16,1]),roughness:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8});
-    const rd=new T.Mesh(new T.PlaneGeometry(len,wd).rotateX(-Math.PI/2),mat);rd.position.set(0,top+.004,b.z);rd.receiveShadow=true;scene.add(rd);
+    const rd=new T.Mesh(b.type==='atal'?(g=>{const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)+atalOff(p.getX(i)));return g})(new T.PlaneGeometry(len,wd,90,1).rotateX(-Math.PI/2).translate(0,0,b.z)):new T.PlaneGeometry(len,wd).rotateX(-Math.PI/2),mat);rd.position.set(0,top+.004,b.type==='atal'?0:b.z);rd.receiveShadow=true;scene.add(rd);
   }
 }
 
 function buildLandmarks(){
   // Flower park
   const Z=ZONES.flower,cx=(Z.x0+Z.x1)/2,cz=(Z.z0+Z.z1)/2;
-  const fp=new T.Mesh(new T.PlaneGeometry(Z.x1-Z.x0,Z.z1-Z.z0).rotateX(-Math.PI/2),new T.MeshStandardMaterial({map:tex(grassCanvas(),[8,8]),roughness:1,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-16}));
-  fp.position.set(cx,W.CITY_Y+.03,cz);fp.receiveShadow=true;scene.add(fp);
+  const fp=WRT?null:new T.Mesh(new T.PlaneGeometry(Z.x1-Z.x0,Z.z1-Z.z0).rotateX(-Math.PI/2),new T.MeshStandardMaterial({map:tex(grassCanvas(),[8,8]),roughness:1,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-16}));
+  if(fp){fp.position.set(cx,W.CITY_Y+.03,cz);fp.receiveShadow=true;scene.add(fp)}
+  if(WRT&&MAPDATA.wpark){const WP=MAPDATA.wpark,zs=[];for(let z=-W.ZMAX;z<W.ZMAX;z+=4)if(wRoadX(z)>146.5)zs.push(z);
+    const gp=[],gu=[],gi=[];zs.forEach((z,i)=>{const xb=-(wRoadX(z)-10),xa=-W.WALL_END;gp.push(xb,W.CITY_Y+.028,z,xa,W.CITY_Y+.028,z);gu.push(xb/7,z/7,xa/7,z/7);if(i&&z-zs[i-1]<5)gi.push(2*i-2,2*i,2*i-1,2*i-1,2*i,2*i+1)});
+    const gg=new T.BufferGeometry();gg.setAttribute('position',new T.Float32BufferAttribute(gp,3));gg.setAttribute('uv',new T.Float32BufferAttribute(gu,2));gg.setIndex(gi);gg.computeVertexNormals();
+    const pg=new T.Mesh(gg,new T.MeshStandardMaterial({map:tex(grassCanvas(),[1,1]),roughness:1,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-16}));pg.receiveShadow=true;scene.add(pg);
+    const pp=[],pn=[];const ok=(x,z)=>inWPark(x,z)&&parkClear(x,z,1.5)&&!inZ(x,z,ZONES.event);
+    for(let i=0;i<WP.paths.length;i+=6){const t=WP.paths;if(!ok(t[i],t[i+1])||!ok(t[i+2],t[i+3])||!ok(t[i+4],t[i+5]))continue;for(let k=0;k<6;k+=2){pp.push(t[i+k],W.CITY_Y+.04,t[i+k+1]);pn.push(0,1,0)}}
+    if(pp.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pp,3));g.setAttribute('normal',new T.Float32BufferAttribute(pn,3));
+      const m=new T.Mesh(g,new T.MeshStandardMaterial({color:C('#d9c9a6'),roughness:.95,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-24}));m.receiveShadow=true;scene.add(m)}
+    /* the event ground south of Atal Bridge: one open lawn */
+    const E=ZONES.event,eg=new T.Mesh(new T.PlaneGeometry(E.x1-E.x0-8,E.z1-E.z0-8).rotateX(-Math.PI/2),new T.MeshStandardMaterial({map:tex(grassCanvas(),[10,16]),color:C('#d8ecb0'),roughness:1,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-20}));
+    eg.position.set((E.x0+E.x1)/2,W.CITY_Y+.032,(E.z0+E.z1)/2);eg.receiveShadow=true;scene.add(eg)}
   const FL=['#e63946','#ff9f1c','#ffd23f','#d62aa1','#ffffff','#9b5de5','#f15bb5'];const beds=[];
   // the flower-show sculptures need their ground clear: [x, z, radius]
   const FS_CLEAR=[[Z.x1-3,Z.z0+22,9],[Z.x0+20,Z.z1-24,7],[Z.x1-20,Z.z1-25,7],[Z.x0+20,Z.z0+26,6],[Z.x1-24,Z.z0+48,9]];
-  for(let x=Z.x0+10;x<Z.x1-8;x+=5)for(let z=Z.z0+10;z<Z.z1-8;z+=9){if(BRIDGES.some(b=>Math.abs(z-b.z)<b.w/2+2))continue;if(Math.hypot((x-(Z.x0+Z.x1)/2)/38,(z-(Z.z0+Z.z1)/2)/27)<1)continue;if(FS_CLEAR.some(c=>Math.hypot(x-c[0],z-c[1])<c[2]))continue;beds.push([x,z,pick(FL)])}
-  const bm=inst(new T.BoxGeometry(3.2,.45,6.5).translate(0,.22,0),new T.MeshStandardMaterial({roughness:.8}),beds.length);
-  beds.forEach((b,i)=>{setI(bm,i,b[0],W.CITY_Y,b[1],0,1,1,1);bm.setColorAt(i,C(b[2]))});
+  if(WRT&&MAPDATA.wpark){for(const b of MAPDATA.wpark.beds)if(inWPark(b[0],b[1])&&parkClear(b[0],b[1],Math.max(b[2],b[3])))beds.push([b[0],b[1],b[4],b[2],b[3]])}
+  else for(let x=Z.x0+10;x<Z.x1-8;x+=5)for(let z=Z.z0+10;z<Z.z1-8;z+=9){if(BRIDGES.some(b=>Math.abs(z-b.z)<b.w/2+2))continue;if(Math.hypot((x-(Z.x0+Z.x1)/2)/38,(z-(Z.z0+Z.z1)/2)/27)<1)continue;if(FS_CLEAR.some(c=>Math.hypot(x-c[0],z-c[1])<c[2]))continue;beds.push([x,z,pick(FL)])}
+  const bm=inst(WRT?new T.CylinderGeometry(1,1,.45,28).translate(0,.22,0):new T.BoxGeometry(3.2,.45,6.5).translate(0,.22,0),new T.MeshStandardMaterial({roughness:.8}),beds.length);
+  beds.forEach((b,i)=>{setI(bm,i,b[0],W.CITY_Y,b[1],0,b[3]||1,1,b[4]||1);bm.setColorAt(i,C(b[2]))});
   {const dx=(Z.x0+Z.x1)/2,dz=(Z.z0+Z.z1)/2;const dm=new T.Mesh(new T.SphereGeometry(1,48,16,0,Math.PI*2,0,Math.PI/2),new T.MeshPhysicalMaterial({color:C('#b8a3e0'),roughness:.15,metalness:.1,clearcoat:1,transparent:true,opacity:.85}));
    dm.scale.set(32,13,21);dm.position.set(dx,W.CITY_Y,dz);dm.castShadow=true;scene.add(dm);
    B.add('conc',new T.CylinderGeometry(1,1,.7,48),'#e9e6df',M4(dx,W.CITY_Y+.35,dz,0,0,0,33.5,1,22.5));
@@ -3667,9 +3714,9 @@ function buildLandmarks(){
    sp.position.set((O.x0+O.x1)/2,W.CITY_Y+.012,(O.z0+O.z1)/2);sp.receiveShadow=true;scene.add(sp)}
   // Event centre
   const E=ZONES.event,ex=(E.x0+E.x1)/2,ez=(E.z0+E.z1)/2+30;
-  B.add('conc',new T.BoxGeometry(100,10,60),'#e9e6df',M4(ex,W.CITY_Y+5,ez));
+  if(!WRT){B.add('conc',new T.BoxGeometry(100,10,60),'#e9e6df',M4(ex,W.CITY_Y+5,ez));
   B.add('conc',new T.CylinderGeometry(32,32,104,32,1,false,-Math.PI/2,Math.PI).rotateZ(Math.PI/2),'#f4f2ee',M4(ex,W.CITY_Y+10,ez,0,0,0,1,.3,1));
-  addCol({x0:ex-50,x1:ex+50,z0:ez-30,z1:ez+30,top:W.CITY_Y+19});SPECIAL.push({x0:ex-50,x1:ex+50,z0:ez-30,z1:ez+30,c:'#cfcac0'});
+  addCol({x0:ex-50,x1:ex+50,z0:ez-30,z1:ez+30,top:W.CITY_Y+19});SPECIAL.push({x0:ex-50,x1:ex+50,z0:ez-30,z1:ez+30,c:'#cfcac0'})}
   // Sabarmati Ashram (Hriday Kunj)
   if(!MAPDATA){const A=ZONES.ashram;
   const ag=new T.Mesh(new T.PlaneGeometry(A.x1-A.x0,A.z1-A.z0).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:C('#9c8a6e'),roughness:1,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-16}));
@@ -3751,7 +3798,7 @@ function area(x,z){if(MAPDATA){const bz=n=>{const b=BRIDGES.find(q=>q.name===n);
     for(const a of L)if(z<a[0])return [0,0,a[1],a[2]]}
   for(const a of AREA[x<0?'W':'E'])if(z>=a[0]&&z<a[1])return a;return AREA.W[0]}
 function locate(x,z,y){const ax=Math.abs(x),side=x<0?'West bank':'East bank',ar=area(x,z);
-  for(const b of BRIDGES)if(Math.abs(z-b.z)<b.w/2+2&&ax<W.WALL_END&&y>W.DECK_Y-2)return [b.name,b.type==='atal'?'Footbridge · 300 m of kite colours':'Across the Sabarmati',b.guj,'b'+b.name];
+  for(const b of BRIDGES)if(Math.abs(z-b.z-bOff(b,x))<b.w/2+2&&ax<W.WALL_END&&y>W.DECK_Y-2)return [b.name,b.type==='atal'?'Footbridge · 300 m of kite colours':'Across the Sabarmati',b.guj,'b'+b.name];
   if(ax<W.RIVER)return ['Sabarmati River',y<.5?'Swimming, apparently':'Mid-river','સાબરમતી નદી','river'];
   if(inZ(x,z,ZONES.showroom))return ['Najikk Garage','West bank · supercar showroom','નજીક ગેરેજ','garage'];
   if(inZ(x,z,ZONES.flower))return ['Flower Show 2026 · Bharat Ek Gatha','Flower Park, Paldi · West bank','ફ્લાવર શો','flower'];
@@ -3759,8 +3806,9 @@ function locate(x,z,y){const ax=Math.abs(x),side=x<0?'West bank':'East bank',ar=
   if(Math.abs(x-BRT_X)<7.5)return ['Janmarg BRTS Corridor','West bank · '+ar[2]+' city bus lane','જનમાર્ગ','brts'];
   if(inZ(x,z,ZONES.ashram))return ['Sabarmati Ashram','Hriday Kunj · Ashram Road','સાબરમતી આશ્રમ','ashram'];
   if(ax<W.WALL_END&&y<W.CITY_Y-1)return [ax>=120&&RAMPS.some(z0=>z>=z0&&z<=z0+90)?'Riverfront Ramp':ax>=SLOPE0?'Embankment':'Lower Promenade',side+' · '+ar[2],ar[3],'a'+ar[2]];
-  if(ax<W.ROAD_END)return ['Riverfront Road',side+' · '+ar[2],ar[3],'a'+ar[2]];
-  if(ax<W.GARDEN_END)return ['Riverfront Garden',side+' · '+ar[2],ar[3],'a'+ar[2]];
+  const rx=rdX(x,z);if(rx>147&&ax<rx-10)return ['Flower Park','Riverfront · West bank · '+ar[2],'ફ્લાવર પાર્ક','wpark'];
+  if(ax<rx+10)return ['Riverfront Road',side+' · '+ar[2],ar[3],'a'+ar[2]];
+  if(ax<rx+24)return ['Riverfront Garden',side+' · '+ar[2],ar[3],'a'+ar[2]];
   return [ar[2],side+' · city streets',ar[3],'a'+ar[2]]}
 
   // ---------- merged riverfront: build, then expose what the Ahmedabad world needs ----------
@@ -3801,8 +3849,9 @@ function locate(x,z,y){const ax=Math.abs(x),side=x<0?'West bank':'East bank',ar=
   const navRoads=[];
   for(const r of MAPDATA.roads){const a=[r[0],'sec'];for(let i=1;i<r.length;i+=2)a.push(+(r[i]+RFX).toFixed(1),+(r[i+1]+RFZ).toFixed(1));navRoads.push(a)}
   const zs=[-W.ZMAX+20,...BRIDGES.map(b=>b.z),W.ZMAX-20].sort((a,b)=>a-b);
-  for(const s of [-1,1]){const a=[20,'pri'];for(const z of zs)a.push(+(s*146+RFX).toFixed(1),+(z+RFZ).toFixed(1));navRoads.push(a)}
-  for(const b of BRIDGES){const a=[b.type==='atal'?6:b.w,b.type==='atal'?'ser':'pri'];for(const x of [-226,-146,146,226])a.push(+(x+RFX).toFixed(1),+(b.z+RFZ).toFixed(1));navRoads.push(a)}
+  for(const s of [-1,1]){const a=[20,'pri'];const zz=s<0&&WRT?[...new Set([...zs,...Array.from({length:Math.ceil(W.ZMAX/10)},(_,k)=>-W.ZMAX+20+k*20).filter(z=>wRoadX(z)>146.1||wRoadX(z-25)>146.1||wRoadX(z+25)>146.1)])].sort((p,q)=>p-q):zs;
+    for(const z of zz)a.push(+(s*rdX(s,z)+RFX).toFixed(1),+(z+RFZ).toFixed(1));navRoads.push(a)}
+  for(const b of BRIDGES){const a=[b.type==='atal'?6:b.w,b.type==='atal'?'ser':'pri'];for(const x of b.type==='atal'?[-226,-146,-136,-102,-68,-34,0,34,68,102,136,146,226]:[-226,-146,146,226])a.push(+(x+RFX).toFixed(1),+(b.z+bOff(b,x)+RFZ).toFixed(1));navRoads.push(a)}
   const navNames=navRoads.map((r,i)=>i>=MAPDATA.roads.length?(i<MAPDATA.roads.length+2?'Riverfront Road':BRIDGES[i-MAPDATA.roads.length-2].name):'');
   const mapBld=[...BLD,...GLS].map(b=>[b.cx+RFX,b.cz+RFZ,b.w||b.x1-b.x0,b.d||b.z1-b.z0,-(b.ry||0)]);
   return {scene,W,ZL,BRIDGES,ZONES,probe,railBlock,update,night,locate:(x,z,y)=>locate(x-RFX,z-RFZ,y-RFY),showNear,useShow,inBlock,navRoads,navNames,mapBld,addCol}
