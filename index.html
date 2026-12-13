@@ -3259,7 +3259,7 @@ function applyMapData(d){MAPDATA=d;W.ZMAX=d.half-60;W.XMAX=1100;ZLEN=W.ZMAX*2+10
   if(d.wpark){const K=[[-600,146],[-520,202],[-470,210],[-425,218],[-375,231],[-300,250],[210,250],[330,146]].map(k=>[az+k[0],k[1]]);
     const lin=z=>{if(z<=K[0][0])return 146;for(let i=1;i<K.length;i++)if(z<=K[i][0]){const a=K[i-1],b=K[i];return a[1]+(b[1]-a[1])*(z-a[0])/(b[0]-a[0])}return 146};
     RBZ=az-600;const raw=[];for(let z=WR0;z<=-WR0;z+=5)raw.push(lin(z));WRT=raw.map((v,i)=>{let t=0,n=0;for(let j=i-8;j<=i+8;j++)if(j>=0&&j<raw.length){t+=raw[j];n++}return t/n});
-    WSS=[[-wRoadX(RBZ)-13,0],[-224,0],[-248,0],[-274,-3],[-302,-8],[-322,-12],[-344,-22]].map(([x,dz])=>[x,RBZ+dz]);   /* side street west off the roundabout, from the blend */
+    WSS=[[-wRoadX(RBZ)-13,0],[-224,0],[-248,0],[-274,-3],[-302,-8],[-322,-12],[-344,-22],[-366,-29],[-385.2,193.4-(az-600)]].map(([x,dz])=>[x,RBZ+dz]);   /* side street west off the roundabout, from the blend */
     Object.assign(ZONES.flower,{x0:-236,x1:-140,z0:az-300,z1:az-14});Object.assign(ZONES.event,{x0:-236,x1:-140,z0:az+20,z1:az+190});
     /* city streets that ran up to the old road now stop at the bent road's outer kerb */
     const inPk=(x,z)=>x<0&&wRoadX(z)>147&&-x<wRoadX(z)+10.5,R2=[];
