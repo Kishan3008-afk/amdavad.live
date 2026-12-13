@@ -89,6 +89,8 @@ Open the address in a browser. That is the whole deployment.
   on `window`. To inspect it from a console or a headless browser, add a hook just
   before the closing `})();`.
 - Map data is © OpenStreetMap contributors, ODbL.
+- Building outlines west of Paldi that OpenStreetMap lacks are from Microsoft Global ML Building Footprints, ODbL.
+- The auto rickshaw (`characters_vehicles_web/vehicle_auto.glb`) is "Auto Rickshaw" by ramaswamy1984 (BlendSwap), CC BY-SA 3.0, modified. Its line in the game's Credits must stay. The other vehicles in that folder are CC0 (see its `CREDITS.txt`).
 
 ## Credits still to add before publishing
 

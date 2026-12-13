@@ -531,7 +531,10 @@ body.ios:not(.standalone) #iosHint{display:block}
     </div>
     <div id="pCredBox" hidden class="gfx"><b>Ahmedabad</b> · made with three.js<br>
       Raju: MakeHuman / MPFB2 (CC0), motion: CMU Graphics Lab Motion Capture Database<br>
+      Auto rickshaw: “Auto Rickshaw” by ramaswamy1984, blendswap.com/blends/view/61778 (CC BY-SA 3.0), changed: fewer polygons, new colours, moving wheels and handlebar<br>
+      Scooter, SUV, taxi, tempo, mini bus: BlendSwap models by kateregga, jermesa-studio, sudeepsingh (CC0)<br>
       Roads, buildings, lakes, metro: © OpenStreetMap contributors (ODbL)<br>
+      Some building outlines in the west: Microsoft building footprints (ODbL)<br>
       City buildings: Google Open Buildings v3 (CC BY 4.0)<br>
       Landmarks, facades, textures: drawn for this game</div>
   </div>
@@ -622,7 +625,7 @@ body.ios:not(.standalone) #iosHint{display:block}
   <div id="flash"></div>
   <div id="photoHint" class="panel" hidden></div>
   <div id="photoBar" class="panel" hidden><button id="phCam">View</button><button id="phTime">Light</button><button id="phSnap" class="pri">📷 Save</button><button id="phDone">Done</button></div>
-  <div id="credit">Roads, buildings and lakes: map data © OpenStreetMap contributors (ODbL)</div>
+  <div id="credit">Roads, buildings and lakes: map data © OpenStreetMap contributors · Microsoft building footprints (ODbL)</div>
 </div>
 
 <div id="rotate" role="dialog" aria-label="Turn your phone"><div class="ph"></div><b>Turn your phone sideways</b><p>Ahmedabad plays best in landscape: the stick on the left, buttons on the right.</p><button id="rotOk">Play in portrait anyway</button></div>
@@ -796,7 +799,7 @@ document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 
 // ================= VILLAGE LAYOUT (north = -z, east = +x; origin = Rane Mansion) =================
-const W={CITY_Y:0,ZMAX:860,XMAX:860,DECK_Y:0,RIVER:-1};
+const W={CITY_Y:0,ZMAX:860,XMAX:860,XMIN:-860,DECK_Y:0,RIVER:-1};   /* XMIN: the west edge has its own limit (the city runs further west than the highways run east) */
 let water=null,MAPV=null,ZLEN=2000,MAPDATA=null;
 const BRIDGES=[],RAMPS=[],ZONES={showroom:{x0:9e5,x1:9e5,z0:9e5,z1:9e5}};
 const inZ=(x,z,Z)=>x>Z.x0&&x<Z.x1&&z>Z.z0&&z<Z.z1;
@@ -919,7 +922,12 @@ const GARAGE=[
  {id:'bmw',name:'Sports saloon',short:'Saloon',file:'cars/sport-saloon.json',paint:'#1c4ea6',max:50,accel:15},
  {id:'lexus',name:'Front-engine GT',short:'GT',file:'cars/front-engine-gt.json',paint:'#eeeeea',max:55,accel:16.5},
  {id:'supra',name:'90s tuner coupé',short:'Tuner',file:'cars/tuner-coupe.json',paint:'#df651c',max:50,accel:15},
- {id:'karosa',name:'City bus',short:'Bus',file:'assets/singarva/karosa.glb',paint:'#1d5fa8',max:22,accel:4.2,bus:true,cam:[18,3.8],turn:1.05}];
+ {id:'karosa',name:'City bus',short:'Bus',file:'assets/singarva/karosa.glb',paint:'#1d5fa8',max:22,accel:4.2,bus:true,cam:[18,3.8],turn:1.05},
+ /* kit:true = a characters_vehicles_web model: keeps its own materials, is in the picker only (no showroom bay, so no download until it is chosen) */
+ {id:'suv',name:'4x4 SUV',short:'SUV',file:'characters_vehicles_web/vehicle_suv.glb',kit:true,max:44,accel:11,cam:[9.4,1.8]},
+ {id:'taxi',name:'Hatchback taxi',short:'Taxi',file:'characters_vehicles_web/vehicle_taxi.glb',kit:true,max:40,accel:10},
+ {id:'tempo',name:'Tempo three-wheeler',short:'Tempo',file:'characters_vehicles_web/vehicle_tempo.glb',kit:true,max:19,accel:4,cam:[7.6,1.7],turn:1.9},
+ {id:'minibus',name:'Mini bus',short:'Mini bus',file:'characters_vehicles_web/vehicle_bus.glb',kit:true,paint:'#b52a26',max:20,accel:3.6,cam:[13,3],turn:1.3}];
 const carCache={};let carIdx=0;
 function carMats(hex){const glow=c=>{const m=new T.MeshBasicMaterial({color:C(c)});tintGlows.push({m,b:C(c)});m.color.copy(C(c)).multiplyScalar(.8+bUni.uNight.value*5);return m};
   return {paint:new T.MeshPhysicalMaterial({color:C(hex),metalness:.55,roughness:.26,clearcoat:1,clearcoatRoughness:.04}),
@@ -929,11 +937,19 @@ function carMats(hex){const glow=c=>{const m=new T.MeshBasicMaterial({color:C(c)
    rubber:new T.MeshStandardMaterial({color:C('#121212'),roughness:.92}),
    dark:new T.MeshStandardMaterial({color:C('#0e0f11'),roughness:.45,metalness:.2}),
    lamp:glow('#ffffff'),tail:glow('#ff1a10'),orange:glow('#ff7a00')}}
-function prepCar(root,c){const M=carMats(c.paint),wl=[];
+/* a characters_vehicles_web model: faces +Z, origin on the ground. spin_X rolls; its parent wheel_X turns, except that the single front wheel of a
+   two- or three-wheeler turns with 'steer' (the handlebar). Wheel radii are in the root's "veh" extras. paint recolours the materials named paint*. */
+function kitPrep(scene,paint){const root=scene.children.find(o=>o.userData.veh)||scene,meta=JSON.parse(root.userData.veh),wl=[],st=root.getObjectByName('steer');
+  root.traverse(o=>{if(o.isMesh){o.castShadow=!/^glass/i.test(o.material.name);o.receiveShadow=true;if(paint&&/^paint/.test(o.material.name))o.material.color.copy(C(paint))}
+    const s=(o.name.match(/^spin_([FR][LR]?)$/)||[])[1];if(s)wl.push({piv:s==='F'&&st?st:o.parent,spin:o,front:s[0]==='F',r:meta.wheels[s].r,dir:1,base:0})});
+  console.assert(wl.length===Object.keys(meta.wheels).length,'kit vehicle: wheels found',wl.length);
+  return {obj:root,wl,bb:new T.Box3().setFromObject(root)}}
+function prepCar(root,c){if(c.kit){const k=kitPrep(root,c.paint);k.obj.position.z=-(k.bb.min.z+k.bb.max.z)/2;return k}   /* the kit's origin is between the axles: centre the body on the car's box */
+  const M=carMats(c.paint),wl=[];
   root.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const n=(o.material&&o.material.name)||'';const k=(n.match(/^CAT_([a-z]+)/)||[])[1];if(c.paintMat&&n===c.paintMat)o.material=M.paint;else if(k&&M[k])o.material=M[k]});
   for(const k of ['FL','FR','RL','RR']){const w=root.getObjectByName('WHEEL_'+k);if(!w)continue;w.rotation.order='YXZ';const bb=new T.Box3().setFromObject(w);wl.push({piv:w,spin:w,front:k[0]==='F',r:Math.max(.25,(bb.max.y-bb.min.y)/2),dir:1,base:0})}
   return {obj:root,wl}}
-function showCar(i,k){models.car.clear();models.car.add(k.obj);wheels.car=k.wl;carIdx=i;const c=GARAGE[i];MODES.car.max=c.max;MODES.car.accel=c.accel;MODES.car.cam=c.cam||[8.4,1.5];MODES.car.turn=c.turn||1.75;PDIM.car=c.bus?[7.05,1.66]:[2.05,.92];VDIM.car=c.bus?[3.3,14.1,3.6]:[1.9,4.2,1.5];$('#carName').textContent=c.short}
+function showCar(i,k){models.car.clear();models.car.add(k.obj);wheels.car=k.wl;carIdx=i;const c=GARAGE[i];MODES.car.max=c.max;MODES.car.accel=c.accel;MODES.car.cam=c.cam||[8.4,1.5];MODES.car.turn=c.turn||1.75;const d=k.bb&&k.bb.getSize(new T.Vector3());PDIM.car=d?[d.z/2,d.x/2]:c.bus?[7.05,1.66]:[2.05,.92];VDIM.car=d?[d.x,d.z,d.y]:c.bus?[3.3,14.1,3.6]:[1.9,4.2,1.5];$('#carName').textContent=c.short}
 const carWaiters={};
 function loadCar(i,cb){const c=GARAGE[i];if(carCache[c.id])return cb(carCache[c.id]);if(carWaiters[c.id]){carWaiters[c.id].push(cb);return}
   if(!T.GLTFLoader){toast('This browser could not load the car models');return}
@@ -1065,7 +1081,7 @@ function inPond(x,z){for(const p of PONDS)if(pip(p,x,z))return true;if(kankWater
 function probe(x,z,y,step){if(RF){const lx=x-RFX,lz=z-RFZ;if(Math.abs(lx)<1600&&Math.abs(lz)<RF.ZL+600){
     if(Math.abs(lx)<RF.W.XMAX&&Math.abs(lz)<RF.W.ZMAX){const r=RF.probe(lx,lz,y-RFY,step);PB.ground=r.ground+RFY;PB.blocked=r.blocked;return PB}
     if(Math.abs(lx)<RF.W.WALL_END+1){PB.ground=y;PB.blocked=true;return PB}}}
-  if(Math.abs(x)>W.XMAX||Math.abs(z)>W.ZMAX){PB.ground=y;PB.blocked=true;return PB}
+  if(x>W.XMAX||x<W.XMIN||Math.abs(z)>W.ZMAX){PB.ground=y;PB.blocked=true;return PB}
   let g=-Infinity,bl=false;const top=y+step;
   if(!inPond(x,z)){if(0<=top)g=0;else bl=true}
   const arr=grid.get(gk(Math.floor(x/GRID),Math.floor(z/GRID)));
@@ -2144,7 +2160,7 @@ function buildPoles(){const wires=[];
 
 // talav with sloped stone-pitched banks, brick walking track and parapet (Google Maps photos)
 function buildGround(){
-  const S=new T.Shape();const E=W.XMAX+400;S.moveTo(-E,-E);S.lineTo(E,-E);S.lineTo(E,E);S.lineTo(-E,E);S.closePath();
+  const S=new T.Shape();const E=W.XMAX+400,Ew=W.XMIN-400;S.moveTo(Ew,-E);S.lineTo(E,-E);S.lineTo(E,E);S.lineTo(Ew,E);S.closePath();
   for(const p of PONDS){const h=new T.Path();p.forEach((q,i)=>i?h.lineTo(q[0],-q[1]):h.moveTo(q[0],-q[1]));h.closePath();S.holes.push(h)}
   if(RF){const x0=RFX-1600,x1=RFX+1600,z0=RFZ-RF.ZL-600,z1=RFZ+RF.ZL+600,h=new T.Path();h.moveTo(x0,-z0);h.lineTo(x0,-z1);h.lineTo(x1,-z1);h.lineTo(x1,-z0);h.closePath();S.holes.push(h)}
   const g=new T.ShapeGeometry(S);g.rotateX(-Math.PI/2);const m=new T.Mesh(g,new T.MeshStandardMaterial({map:tex(soilCanvas(),[1/16,1/16]),roughness:1}));m.receiveShadow=true;scene.add(m);
@@ -2418,7 +2434,7 @@ function gait(H,g,v,dt,air){const D=H.dims,vr=v/(H.root.scale.x||1);g.w=lerp(g.w
   const A=lerp(.22,.6,runF)*Math.min(1,vr/1.3)*w,c=Math.cos(2*Math.PI*(g.ph-.04)),e=lerp(.12,.3,w)+runF*1.1*w;
   H.armL.rotation.x=A*c;H.armR.rotation.x=-A*c;H.armL.rotation.z=H.armR.rotation.z=0;H.foreL.rotation.x=-(e+.3*Math.max(0,-A*c));H.foreR.rotation.x=-(e+.3*Math.max(0,A*c))}
 // ---------- hands on the handlebars ----------
-// Grip points on each two-wheeler's bar, in the vehicle's own frame (the game's L limbs sit on -x).
+// Grip points on each two-wheeler's bar, in the vehicle's own frame (the game's L limbs sit on -x). A list with .node set is in that part's frame instead (a handlebar that turns).
 const GRIPS={scooter:[[-.29,1.07,.40],[.29,1.07,.40]],bike:[[-.31,1.06,.44],[.31,1.06,.44]],cycle:[[-.23,1.0,.34],[.23,1.0,.34]]};
 const _ik={s:new T.Vector3(),e:new T.Vector3(),w:new T.Vector3(),t:new T.Vector3(),d:new T.Vector3(),p:new T.Vector3(),q:new T.Quaternion(),wq:new T.Quaternion(),pq:new T.Quaternion(),a:new T.Vector3(),b:new T.Vector3()};
 // turn bone b (in world space) so that the direction to its child c points at the world point tgt
@@ -2430,9 +2446,9 @@ function armIK(up,fo,hand,tgt,pole){const S=up.getWorldPosition(_ik.s).clone(),E
   const along=(a*a-b*b+d*d)/(2*d),h=Math.sqrt(Math.max(0,a*a-along*along));const pv=pole.clone().sub(S);pv.sub(dir.clone().multiplyScalar(pv.dot(dir))).normalize();
   const elbow=S.clone().add(dir.clone().multiplyScalar(along)).add(pv.multiplyScalar(h));aimBone(up,fo,elbow);aimBone(fo,hand,S.clone().add(T2));return d>=dmax}
 // put both hands on the grips of the current two-wheeler; lean the back further if the bar is out of reach
-function rideHands(H,mode,vehicle){const G2=GRIPS[mode],veh=vehicle||models[mode];if(!G2||!veh||!H.handL||!H.handR)return;if(vehicle){veh.updateMatrixWorld(true);H.root.updateMatrixWorld(true)}else player.updateMatrixWorld(true);
+function rideHands(H,mode,vehicle){const G2=GRIPS[mode],veh=vehicle||models[mode];if(!G2||!veh||!H.handL||!H.handR)return;const gn=vehicle?veh:G2.node||veh;if(vehicle){veh.updateMatrixWorld(true);H.root.updateMatrixWorld(true)}else player.updateMatrixWorld(true);
   for(let it=0;it<10;it++){let short=false;
-    for(const [k,gi] of [['L',0],['R',1]]){const g=G2[gi],tgt=veh.localToWorld(_ik.t.set(g[0],g[1],g[2])).clone(),pole=veh.localToWorld(_ik.p.set(g[0]*2.6,g[1]-.55,g[2]-.55)).clone();
+    for(const [k,gi] of [['L',0],['R',1]]){const g=G2[gi],tgt=gn.localToWorld(_ik.t.set(g[0],g[1],g[2])).clone(),pole=veh.localToWorld(_ik.p.set(g[0]*2.6,g[1]-.55,g[2]-.55)).clone();
       if(armIK(H['arm'+k].bone,H['fore'+k].bone,H['hand'+k],tgt,pole))short=true}
     if(!short||H.spine.rotation.x>.85)break;H.spine.rotation.x+=.05;H.root.updateMatrixWorld(true)}}
 function poseRide(H,seatY,seatZ,lean,crank){
@@ -2488,6 +2504,14 @@ function updateBlobs(){
   playerBlob.scale.set(sz[0]*shrink,1,sz[1]*shrink);
   blobMatP.opacity=op*Math.max(0,1-air*.12);
 }
+// The modelled auto and scooter (characters_vehicles_web) take the place of the drawn ones the first time each is ridden; if the file fails, the drawn one stays.
+// seat: [y,z] for the Ride clip; gl, gr: the rider's left and right grips, which turn with the handlebar; feet: where the ankles rest [half gap, height, z] (all from vehicle.js DEFS).
+// lean: how far the rider bends forward to reach a bar the arms cannot (the auto's is 15 cm too far); paint: a colour in place of one that burns out in the sun.
+const KITRIDE={auto:{seat:[.72,.16],gl:[.437,.925,.75],gr:[-.448,.925,.75],feet:[.11,.395,.58],lean:.3},scooter:{seat:[.88,-.22],gl:[.38,1.18,.29],gr:[-.38,1.18,.29],feet:[.1,.365,.16],paint:'#3d8fb0'}};
+function kitRide(k){const d=KITRIDE[k];if(!d||!T.GLTFLoader)return;delete KITRIDE[k];
+  new T.GLTFLoader().load('characters_vehicles_web/vehicle_'+k+'.glb',gl=>{const v=kitPrep(gl.scene,d.paint),st=v.obj.getObjectByName('steer');gl.scene.updateMatrixWorld(true);
+    GRIPS[k]=Object.assign([d.gr,d.gl].map(p=>st.worldToLocal(new T.Vector3(...p)).toArray()),{node:st,feet:d.feet,lean:d.lean});RIDE_MP[k]=['Ride',d.seat[0],d.seat[1]];
+    models[k].clear();models[k].add(v.obj);wheels[k]=v.wl},undefined,()=>console.warn(k+' model failed, keeping the drawn one'))}
 function buildPlayer(){
   const paint=new T.MeshPhysicalMaterial({color:C('#a3121c'),metalness:.55,roughness:.3,clearcoat:1,clearcoatRoughness:.06});
   const glassM=new T.MeshPhysicalMaterial({color:C('#0c1117'),metalness:.3,roughness:.05});
@@ -2676,7 +2700,7 @@ function updateAudio(dt){if(!AU.ctx)return;const t=AU.ctx.currentTime,spd=Math.a
   G.hornT-=dt;if(G.hornT<0){G.hornT=rr(2.5,9);const f0=rr(380,700),v=rr(.012,.03);tone('square',f0,t,.18,v,null,900);if(rnd()<.6)tone('square',f0*1.25,t+.22,.16,v,null,900)}}
 
 // ================= PLAYER =================
-function setMode(m,quiet){if(!MODES[m]||METRO.ride||BUSR.riding)return;if(modeHook(m,quiet))return;P.mode=m;for(const k of ['car','auto','scooter','bike','cycle'])models[k].visible=k===m;
+function setMode(m,quiet){if(!MODES[m]||METRO.ride||BUSR.riding)return;if(modeHook(m,quiet))return;P.mode=m;kitRide(m);for(const k of ['car','auto','scooter','bike','cycle'])models[k].visible=k===m;
   {const nb=typeof HMP!=='undefined'&&HMP&&!P.act&&(m==='walk'||!!RIDE_MP[m]);models.human.root.visible=m!=='car'&&!nb;HMP&&(HMP.root.visible=nb)}   /* no one-frame flash of the old body when the mode changes */headSpot.visible=m!=='walk'&&m!=='cycle';headSpot.position.set(0,m==='auto'?.9:1,m==='auto'?1.2:m==='scooter'?.7:1.5);
   const mx2=MODES[m].max;const sp=Math.hypot(P.vx,P.vz);if(sp>mx2){P.vx*=mx2/sp;P.vz*=mx2/sp}
   document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
@@ -2733,7 +2757,7 @@ function updatePlayer(dt){
   if(P.y>gr+.001||P.vy>0){P.vy-=24*dt;P.y+=P.vy*dt;P.onGround=false;if(P.y<=gr){if(P.vy<-10){CAM.shake=Math.min(1.2,-P.vy*.05);thud(.6)}P.y=gr;P.vy=0;P.onGround=true}}
   else{P.y=gr;P.vy=0;P.onGround=true}
   if(P.y<-.3&&inPond(P.x,P.z))splash();
-  P.safeT-=dt;if(P.safeT<0&&P.onGround&&!inPond(P.x,P.z)&&Math.abs(P.x)<W.XMAX-20&&Math.abs(P.z)<W.ZMAX-20){P.safe={x:P.x,y:P.y,z:P.z,h:P.h};P.safeT=.5}
+  P.safeT-=dt;if(P.safeT<0&&P.onGround&&!inPond(P.x,P.z)&&P.x<W.XMAX-20&&P.x>W.XMIN+20&&Math.abs(P.z)<W.ZMAX-20){P.safe={x:P.x,y:P.y,z:P.z,h:P.h};P.safeT=.5}
   // visuals
   player.position.set(P.x,P.y,P.z);player.rotation.y=P.h;
   const hf=probe(P.x+Math.sin(P.h)*1.4,P.z+Math.cos(P.h)*1.4,P.y+1,1.6).ground,hbk=probe(P.x-Math.sin(P.h)*1.4,P.z-Math.cos(P.h)*1.4,P.y+1,1.6).ground;
@@ -2755,8 +2779,8 @@ function updatePlayer(dt){
   else if(clipStop(),P.mode==='walk'){if(!P.gait)P.gait={ph:0,w:0};if(!heroNew(dt,sp1,false))gait(H,P.gait,sp1,dt,!P.onGround);
     const ps=Math.floor(P.gait.ph*2);if(ps!==P.step&&P.onGround&&sp1>.5&&AU.ctx){P.step=ps;noiseHit(AU.ctx.currentTime,.07,600,200,run2(sp1))}}
   else if(P.mode==='bike'){poseRide(H,.92,-.12,.2+clamp(P.fs/36,0,1)*.15);rideHands(H,'bike')}
-  else if(P.mode==='auto')poseRide(H,.95,.02,.12);
-  else if(P.mode==='scooter'){poseRide(H,1.0,-.16,.08);H.legL.rotation.x=H.legR.rotation.x=-1.05;H.shinL.rotation.x=H.shinR.rotation.x=1.2;rideHands(H,'scooter')}
+  else if(P.mode==='auto'){poseRide(H,RIDE_MP.auto[1]+.22,RIDE_MP.auto[2],.12);rideHands(H,'auto')}
+  else if(P.mode==='scooter'){poseRide(H,RIDE_MP.scooter[1]+.22,RIDE_MP.scooter[2]-.1,.08);H.legL.rotation.x=H.legR.rotation.x=-1.05;H.shinL.rotation.x=H.shinR.rotation.x=1.2;rideHands(H,'scooter')}
   else if(P.mode==='cycle'){P.ph+=P.fs*dt*2.1;models.cycleCrank.rotation.x=P.ph;poseRide(H,.96,-.24,.32,P.ph);rideHands(H,'cycle')}
 }
 const run2=s=>s>5?.1:.06;
@@ -3666,9 +3690,9 @@ const SHOW=[];let nearShow=null;
 function buildShowroom(){const Z=ZONES.showroom;
   const pm=new T.MeshStandardMaterial({map:tex(pavingCanvas(),[(Z.x1-Z.x0)/8,(Z.z1-Z.z0)/8]),roughness:.7,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-20});
   const g=new T.Mesh(new T.PlaneGeometry(Z.x1-Z.x0,Z.z1-Z.z0).rotateX(-Math.PI/2),pm);g.position.set((Z.x0+Z.x1)/2,W.CITY_Y+.03,(Z.z0+Z.z1)/2);g.receiveShadow=true;scene.add(g);
-  const sx=-206,z0=64,dz=8;
-  for(let k=0;k<GARAGE.length;k++)B.add('conc',new T.BoxGeometry(6.6,.02,.16),'#f4f2ec',M4(sx,W.CITY_Y+.05,z0-dz/2+k*dz));
-  for(let k=1;k<GARAGE.length;k++)SHOW.push({i:k,x:sx,z:z0+(k-1)*dz,h:Math.PI/2,obj:null,col:null});
+  const sx=-206,z0=64,dz=8,NB=GARAGE.filter(c=>!c.kit).length;   /* kit vehicles (last in GARAGE) get no bay */
+  for(let k=0;k<NB;k++)B.add('conc',new T.BoxGeometry(6.6,.02,.16),'#f4f2ec',M4(sx,W.CITY_Y+.05,z0-dz/2+k*dz));
+  for(let k=1;k<NB;k++)SHOW.push({i:k,x:sx,z:z0+(k-1)*dz,h:Math.PI/2,obj:null,col:null});
   const c=mk(1024,256),q=c.getContext('2d');q.fillStyle='#0d0f13';q.fillRect(0,0,1024,256);q.fillStyle='#ff9f1c';q.fillRect(0,0,1024,10);
   q.fillStyle='#ffb43a';q.font='800 112px "Bricolage Grotesque","Segoe UI",sans-serif';q.textBaseline='middle';q.fillText('NAJIKK GARAGE',40,112);
   q.fillStyle='#f6efe3';q.font='600 40px "IBM Plex Mono",Consolas,monospace';q.fillText('SUPERCARS · WALK UP AND '+(isTouch?'TAP USE':'PRESS E'),44,210);
@@ -3731,7 +3755,7 @@ function locate(x,z,y){const ax=Math.abs(x),side=x<0?'West bank':'East bank',ar=
   if(ax<W.RIVER)return ['Sabarmati River',y<.5?'Swimming, apparently':'Mid-river','સાબરમતી નદી','river'];
   if(inZ(x,z,ZONES.showroom))return ['Najikk Garage','West bank · supercar showroom','નજીક ગેરેજ','garage'];
   if(inZ(x,z,ZONES.flower))return ['Flower Show 2026 · Bharat Ek Gatha','Flower Park, Paldi · West bank','ફ્લાવર શો','flower'];
-  if(inZ(x,z,ZONES.event))return ['Riverfront Event Centre','East bank','ઇવેન્ટ સેન્ટર','event'];
+  if(inZ(x,z,ZONES.event))return ['Riverfront Event Centre',side+' · '+ar[2],'ઇવેન્ટ સેન્ટર','event'];
   if(Math.abs(x-BRT_X)<7.5)return ['Janmarg BRTS Corridor','West bank · '+ar[2]+' city bus lane','જનમાર્ગ','brts'];
   if(inZ(x,z,ZONES.ashram))return ['Sabarmati Ashram','Hriday Kunj · Ashram Road','સાબરમતી આશ્રમ','ashram'];
   if(ax<W.WALL_END&&y<W.CITY_Y-1)return [ax>=120&&RAMPS.some(z0=>z>=z0&&z<=z0+90)?'Riverfront Ramp':ax>=SLOPE0?'Embankment':'Lower Promenade',side+' · '+ar[2],ar[3],'a'+ar[2]];
@@ -4018,16 +4042,16 @@ function landmarkCards(add){for(const l of LM){if(!l.name)continue;let x=l.x,z=l
   const d={amdavad:'The sign on the riverfront',manek:'Night food market',sidi:'The tree-of-life jali',kankaria:'Lake promenade and Nagina Wadi',stadium:'Motera cricket ground',adalaj:'Stepwell of 1499',cb:'Report to Inspector Rathod'}[l.key];
   add(l.name,l.guj,d,x,z,true,h)}}
 // ================= THE REAL CITY CORE =================
-// Every OpenStreetMap building and street of the old city, Kankaria and both banks (map/city.json, made by
+// Every OpenStreetMap building and street of the old city, Kankaria, both banks and the west out to Vastrapur (map/city.json, made by
 // tools/extract_city.py + tools/build_city.py). The city is cut into 400 m tiles; only tiles near the camera are built
-// (a few per frame, so nothing stalls) and drawn. Each tile is a handful of merged meshes: walls in four painted facade
+// (a few per frame, so nothing stalls) and drawn. West of Paldi, where OpenStreetMap has streets but no houses, the footprints are Microsoft's satellite-traced ones. Each tile is a handful of merged meshes: walls in four painted facade
 // styles, roofs with water tanks, and streets. Every building is solid.
 let CITYD=null;
 // ================= BUILDING TYPES =================
-// map/btypes.json gives each of city.json's 67,707 footprints a type, matched from OpenStreetMap: hospitals, clinics,
+// map/btypes.json gives each of city.json's 105,589 footprints a type, matched from OpenStreetMap: hospitals, clinics,
 // temples, schools, colleges, offices, towers, hotels, markets, industry, civic buildings. Each type gets its own facade,
 // colour and rooftop: a red cross on a hospital, a shikhara and flag on a temple, a tricolour over a school, a mast on an
-// office tower, an awning over a shop - and the 186 named ones carry a name board. Everything else is styled by its real
+// office tower, an awning over a shop - and the 455 named ones carry a name board. Everything else is styled by its real
 // height: houses, 3-5 floor apartments, 6-9 floor blocks, glass towers over 28 m. If the file is missing nothing changes.
 let BTYPE=null;
 const BT_STYLE={H:[0,['#f6f7f8','#eef3f5']],h:[0,['#f3f6f7','#e8f1ee']],L:[2,['#e9d6b6','#d9c3a0']],S:[3,['#eab54d','#e4a948']],
@@ -4216,7 +4240,7 @@ function cityPrep(){const tiles=CITY.tiles,T2=CITY.T,key=(x,z)=>Math.floor(x/T2)
     const m=pts[pts.length>>1];if(landmarkAt(m[0],m[1]))continue;const t=tile(key(m[0],m[1]));t.r.push({c:r[0],pts,lv:CITYD.lv[ci]});
     // the minimap's near view and the overview map show the real streets too
     for(let i=1;i<pts.length;i++){const a=pts[i-1],q=pts[i],k=rgk((a[0]+q[0])/2,(a[1]+q[1])/2);if(!CSEG.has(k))CSEG.set(k,[]);CSEG.get(k).push([a,q,[12,9,6,4][r[0]]])}   /* own index: traffic reads RSEG */
-    if(typeof regionC!=='undefined'&&regionC&&MAPR){const g=regionC.getContext('2d'),XR=MAPR.bounds[0],ZR=MAPR.bounds[1];g.strokeStyle=r[0]<2?MAPCOL.main:MAPCOL.minor;g.lineWidth=r[0]<2?1.4:.8;g.beginPath();pts.forEach((p,i)=>i?g.lineTo((p[0]+XR)*RS,(p[1]+ZR)*RS):g.moveTo((p[0]+XR)*RS,(p[1]+ZR)*RS));g.stroke()}const [x0,z0]=t.k.split(',').map(Number);t.cx=(x0+.5)*T2;t.cz=(z0+.5)*T2}}
+    if(typeof regionC!=='undefined'&&regionC&&MAPR){const g=regionC.getContext('2d'),XR=MAPR.west,ZR=MAPR.bounds[1];g.strokeStyle=r[0]<2?MAPCOL.main:MAPCOL.minor;g.lineWidth=r[0]<2?1.4:.8;g.beginPath();pts.forEach((p,i)=>i?g.lineTo((p[0]+XR)*RS,(p[1]+ZR)*RS):g.moveTo((p[0]+XR)*RS,(p[1]+ZR)*RS));g.stroke()}const [x0,z0]=t.k.split(',').map(Number);t.cx=(x0+.5)*T2;t.cz=(z0+.5)*T2}}
 // A tile is built a little at a time: the generator pauses whenever this frame's budget (CITY.dl) is spent, and after each
 // finished mesh (so its upload to the GPU gets a frame of its own). cityBuildTile runs one straight through.
 function* cityTileGen(t){const M=cityMats(),g=new T.Group(),rnd=mulberry(t.k.length*7919+Math.round(t.cx*13+t.cz*7)),
@@ -4358,7 +4382,7 @@ function metroSpine(ways){const X=[],Z=[],adj=[],way=[],ends=[];
   const cum=new Float64Array(px.length);for(let i=1;i<px.length;i++)cum[i]=cum[i-1]+Math.hypot(px[i]-px[i-1],pz[i]-pz[i-1]);
   return {xs:Float64Array.from(px),zs:Float64Array.from(pz),cum,L:cum[cum.length-1]}}
 function metroPrep(){if(!CITYD||!CITYD.m||!CITYD.m.length)return;
-  const inB=p=>!MAPR||(Math.abs(p[0])<MAPR.bounds[0]-260&&Math.abs(p[1])<MAPR.bounds[1]-260),byC={};
+  const xw=MAPR?Math.min(260-MAPR.bounds[0],CITYD.bbox[0]+510):0,inB=p=>!MAPR||(p[0]<MAPR.bounds[0]-260&&p[0]>xw&&Math.abs(p[1])<MAPR.bounds[1]-260),byC={};   /* xw: 110 m inside the west edge, as on the other sides (prepRegion has not run yet) */
   for(const m of CITYD.m){const pts=[];let x=m[1]/10,z=m[2]/10;pts.push([x,z]);for(let i=3;i<m.length;i+=2){x+=m[i]/10;z+=m[i+1]/10;pts.push([x,z])}
     let run=[];const add=()=>{if(run.length>1)(byC[m[0]]||(byC[m[0]]=[])).push(run);run=[]};for(const p of pts){if(inB(p))run.push(p);else add()}add()}   // the map ends before the lines do
   for(const c in byC){const sp=metroSpine(byC[c]);if(sp&&sp.L>500)METRO.lines.push(Object.assign(sp,{c:+c,st:[],bumps:[]}))}
@@ -4757,9 +4781,12 @@ function mpTwoBone(A,B,C,target,pole){A.getWorldPosition(_hA);B.getWorldPosition
   const cA=clamp((la*la+dist*dist-lb*lb)/(2*la*dist),-1,1),sA=Math.sqrt(1-cA*cA);_hK.copy(_hA).addScaledVector(_hD,la*cA).addScaledVector(_hP,la*sA);
   mpAim(A,_hB.clone().sub(_hA),_hK.clone().sub(_hA));B.getWorldPosition(_hB);C.getWorldPosition(_hC);mpAim(B,_hC.clone().sub(_hB),_hA.clone().addScaledVector(_hD,dist).sub(_hB))}
 function heroHands(m){const G2=GRIPS[P.mode],veh=models[P.mode],b=m.byName;if(!G2||!veh||!b.hand_l||!b.hand_r)return;player.updateMatrixWorld(true);_hInv.copy(veh.matrixWorld).invert();
-  for(const [sd,gi,sx] of [['l',1,1],['r',0,-1]]){const g=G2[gi],A=b['upperarm_'+sd];veh.localToWorld(_hT.set(g[0],g[1],g[2]));
+  if(G2.lean&&b.spine_01)mpAim(b.spine_01,_hA.set(0,1,0).transformDirection(veh.matrixWorld),_hB.set(0,Math.cos(G2.lean),Math.sin(G2.lean)).transformDirection(veh.matrixWorld));   /* bend forward to a bar that is out of reach */
+  for(const [sd,gi,sx] of [['l',1,1],['r',0,-1]]){const g=G2[gi],A=b['upperarm_'+sd];(G2.node||veh).localToWorld(_hT.set(g[0],g[1],g[2]));
     const pole=A.getWorldPosition(new T.Vector3()).applyMatrix4(_hInv).add(new T.Vector3(sx*.6,-.5,-.3)).applyMatrix4(veh.matrixWorld);
-    mpTwoBone(A,b['lowerarm_'+sd],b['hand_'+sd],_hT.clone(),pole)}}
+    mpTwoBone(A,b['lowerarm_'+sd],b['hand_'+sd],_hT.clone(),pole);
+    const f=G2.feet,L=b['thigh_'+sd];if(f&&L&&b['foot_'+sd]){veh.localToWorld(_hT.set(sx*f[0],f[1],f[2]));   /* a kit vehicle: ankles onto its floor, knees up and ahead, as vehicle.js does */
+      mpTwoBone(L,b['calf_'+sd],b['foot_'+sd],_hT.clone(),L.getWorldPosition(new T.Vector3()).applyMatrix4(_hInv).add(new T.Vector3(sx*.1,.3,1)).applyMatrix4(veh.matrixWorld))}}}
 function heroSeat(dt){const R=RIDE_MP[P.mode],m=R&&!P.act?heroMp():null;if(!m)return false;
   m.root.position.set(0,R[1],R[2]);m.root.scale.setScalar(PC.scale*m.scale);m.play(R[0],.2);
   if(R[0]==='Pedal'){P.ph+=P.fs*dt*2.1;if(models.cycleCrank)models.cycleCrank.rotation.x=P.ph;const a=m.cur,d=a.getClip().duration;a.time=(((P.ph/(2*Math.PI))%1)+1)%1*d;m.mixer.update(0);heroHead(m)}   /* legs follow the crank */
@@ -4929,7 +4956,8 @@ function mapLabels(){const L=[];L.push({x:HOUSE.x,z:HOUSE.z,t:'Rane Mansion',g:'
   for(const st of BUSR.stops)L.push({x:st.x,z:st.z,t:st.name+' bus stop',g:'બસ',c:'#6fb6ff',bus:1});
   if(MKT.stalls.length)L.push({x:CHOWK.x,z:CHOWK.z+16,t:'Khau galli',g:'ખાઉ ગલી',c:'#ff9f1c'});
   if(RF){L.push({x:RFX+150,z:RFZ-RF.ZL*.3,t:'Sabarmati Riverfront',g:'સાબરમતી રિવરફ્રન્ટ',c:'#6fc3df',place:1});for(const b of RF.BRIDGES)L.push({x:RFX,z:b.z+RFZ,t:b.name,g:b.guj,c:'#9fd3ff'});
-    const Z=RF.ZONES.showroom;L.push({x:(Z.x0+Z.x1)/2+RFX,z:(Z.z0+Z.z1)/2+RFZ,t:'Najikk Garage',g:'નજીક ગેરેજ',c:'#ff9f1c'})}
+    const Z=RF.ZONES.showroom;L.push({x:(Z.x0+Z.x1)/2+RFX,z:(Z.z0+Z.z1)/2+RFZ,t:'Najikk Garage',g:'નજીક ગેરેજ',c:'#ff9f1c'});
+    for(const p of RFD.places||[])L.push({x:p[2]+RFX,z:p[3]+RFZ,t:p[0],g:p[1],c:'#e9e6df'})}   /* the landmarks along the riverfront (map/riverfront.json: name, Gujarati, x, z) */
   if(MAPR){for(const p of MAPR.places)L.push({x:p.x,z:p.z,t:p.n,g:p.g||'',c:'#c9b8ff',place:1});
     const by={};MAPR.roads.forEach((r,i)=>{const n=MAPR.names[i];if(!n||/flyover|bridge/i.test(n))return;let len=0;for(let j=4;j<r.length;j+=2)len+=Math.hypot(r[j]-r[j-2],r[j+1]-r[j-1]);(by[n]=by[n]||[]).push([len,r])});
     for(const n in by){const tot=by[n].reduce((a,b)=>a+b[0],0);if(tot<1800)continue;const r=by[n].sort((a,b)=>b[0]-a[0])[0][1],m=2*Math.floor((r.length-2)/4)+2;L.push({x:r[m],z:r[m+1],t:n,g:'',c:'#d9a441',road:1})}}
@@ -4949,7 +4977,7 @@ function drawBig(){const c=$('#bm'),g=c.getContext('2d'),w=c.width,h=c.height,u=
   const k=bmK(),X=x=>w/2+(x-BMV.cx)*k,Y=z=>h/2+(z-BMV.cz)*k,pulse=.5+.5*Math.sin(now/420);
   const INK='rgba(10,15,38,.92)',KH='#efe6d2',SANS='"Bricolage Grotesque",system-ui,sans-serif',GUJ='"Anek Gujarati","Nirmala UI",sans-serif';
   g.setTransform(1,0,0,1,0,0);g.fillStyle=MAPCOL.far;g.fillRect(0,0,w,h);g.fillStyle=bmDots(g,u,X(0),Y(0));g.fillRect(0,0,w,h);g.imageSmoothingEnabled=k*MS<2;g.lineJoin='round';g.textBaseline='alphabetic';
-  if(regionC){const XR=MAPR.bounds[0],ZR=MAPR.bounds[1];g.drawImage(regionC,X(-XR),Y(-ZR),2*XR*k,2*ZR*k)}
+  if(regionC){const XR=MAPR.bounds[0],XW=MAPR.west,ZR=MAPR.bounds[1];g.drawImage(regionC,X(-XW),Y(-ZR),(XW+XR)*k,2*ZR*k)}
   g.drawImage(mapC,X(-VB),Y(-VB),2*VB*k,2*VB*k);if(MAPR&&k>.35){const rad=Math.max(w,h)/k*.6;drawRegionNear(g,BMV.cx,BMV.cz,rad,X,Y,k)}
   // water: waves over the river, the lakes and the village pond
   g.save();g.beginPath();if(RF)g.rect(X(RFX-RF.W.RIVER),Y(RFZ-RF.ZL),2*RF.W.RIVER*k,2*RF.ZL*k);
@@ -5037,7 +5065,7 @@ function initBigMap(){const c=$('#bm'),zoom=f=>bmFly(BMV.cx,BMV.cz,clamp(BMV.s*f
     if(bmDrag.moved){const k=bmK();BMV.cx=bmDrag.cx-dx/k;BMV.cz=bmDrag.cz-dy/k;drawBig()}});
   c.addEventListener('pointerup',e=>{bpEnd(e);const d=bmDrag;bmDrag=null;if(!d||d.moved)return;const r=c.getBoundingClientRect(),u=c.width/r.width,px=(e.clientX-r.left)*u,py=(e.clientY-r.top)*u;
     const k=bmK();if(WP.on&&Math.hypot(px-(c.width/2+(WP.x-BMV.cx)*k),py-12*u-(c.height/2+(WP.z-BMV.cz)*k))<16*u){clearWaypoint();drawBig();return}
-    const [wx,wz]=bmToWorld(px,py);setWaypoint(clamp(wx,-W.XMAX+5,W.XMAX-5),clamp(wz,-W.ZMAX+5,W.ZMAX-5));drawBig()})}
+    const [wx,wz]=bmToWorld(px,py);setWaypoint(clamp(wx,W.XMIN+5,W.XMAX-5),clamp(wz,-W.ZMAX+5,W.ZMAX-5));drawBig()})}
 
 
 // ================= EAST AHMEDABAD HIGHWAYS (map/region.json, OpenStreetMap) =================
@@ -5082,6 +5110,7 @@ let MAPR=null,RPOLYS=[],RSEG=new Map(),RBLD=new Map(),regionC=null;const RS=.08,
 const rgk=(x,z)=>Math.floor(x/RG)*100003+Math.floor(z/RG);
 const inRF=(x,z,m=0)=>RF&&Math.abs(x-RFX)<1120+m&&Math.abs(z-RFZ)<RF.ZL+80+m;
 function prepRegion(){W.XMAX=MAPR.bounds[0]-150;W.ZMAX=MAPR.bounds[1]-150;
+  W.XMIN=Math.min(-W.XMAX,CITYD?CITYD.bbox[0]+400:0);MAPR.west=150-W.XMIN;   /* the west edge: 400 m short of where the city data ends (that last strip is scenery); MAPR.west is bounds[0]'s twin for that side */
   if(CITYD){const inC=(x,z)=>cityInBox(x,z,30);MAPR.buildings=MAPR.buildings.filter(b=>!inC(b[0],b[1]));MAPR.trees=MAPR.trees.filter(t=>!inC(t[0],t[1]));if(MAPR.fields)MAPR.fields=MAPR.fields.filter(f=>!inC(f[0],f[1]))}   /* the real city replaces them */
   if(RF){// the riverfront brings its own streets, buildings and river: clear the highway-map versions underneath it
     MAPR.buildings=MAPR.buildings.filter(b=>!inRF(b[0],b[1],30));MAPR.trees=MAPR.trees.filter(t=>!inRF(t[0],t[1],10));if(MAPR.fields)MAPR.fields=MAPR.fields.filter(f=>!inRF(f[0],f[1],40));
@@ -5111,7 +5140,7 @@ function buildRegionNature(){const trunk=new T.CylinderGeometry(.16,.28,1,6).tra
   for(const m of [tm,cm,cm2]){m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;m.layers.set(1);scene.add(m)}
   shadowSplit([tm,cm,cm2],L.map(t=>({x:t[0],z:t[1]})),IS_PHONE?520:1300)   /* region trees: only the near ones (phones: 60 fps) */}
 // region map raster for the big map
-function buildRegionMap(){const XR=MAPR.bounds[0],ZR=MAPR.bounds[1];regionC=mk(Math.round(2*XR*RS),Math.round(2*ZR*RS));const g=regionC.getContext('2d'),X=x=>(x+XR)*RS,Y=z=>(z+ZR)*RS;
+function buildRegionMap(){const XR=MAPR.west,ZR=MAPR.bounds[1];regionC=mk(Math.round((XR+MAPR.bounds[0])*RS),Math.round(2*ZR*RS));const g=regionC.getContext('2d'),X=x=>(x+XR)*RS,Y=z=>(z+ZR)*RS;
   g.fillStyle=MAPCOL.land;g.fillRect(0,0,regionC.width,regionC.height);
   if(MAPR.fields){const FC=MAPCOL.field;for(const f of MAPR.fields){g.save();g.translate(X(f[0]),Y(f[1]));g.rotate(-f[4]);g.fillStyle=FC[f[5]%6];g.fillRect(-f[2]*RS/2,-f[3]*RS/2,f[2]*RS,f[3]*RS);g.restore()}}
   g.fillStyle=MAPCOL.water;for(const wv of MAPR.water){g.beginPath();for(let i=0;i<wv.p.length;i+=2)i?g.lineTo(X(wv.p[i]),Y(wv.p[i+1])):g.moveTo(X(wv.p[i]),Y(wv.p[i+1]));g.fill()}
@@ -5131,7 +5160,7 @@ function drawRegionNear(g,cx,cz,rad,X,Y,sc){// vector roads + buildings around a
 function regionLocate(x,z){if(!MAPR||(Math.abs(x)<VB+40&&Math.abs(z)<VB+40))return null;
   let best=null;const k=rgk(x,z);for(const s of (RSEG.get(k)||[])){const dx=s.b[0]-s.a[0],dz=s.b[1]-s.a[1],L2=dx*dx+dz*dz||1,t=clamp(((x-s.a[0])*dx+(z-s.a[1])*dz)/L2,0,1),d=Math.hypot(s.a[0]+dx*t-x,s.a[1]+dz*t-z);if(d<s.w/2+6&&s.pl.name&&(!best||d<best.d))best={d,s}}
   let pl=null,pd=1e9;for(const p of MAPR.places){const d=Math.hypot(p.x-x,p.z-z);if(d<pd){pd=d;pl=p}}
-  const area=pl&&pd<2500?pl.n:'East Ahmedabad';
+  const area=pl&&pd<2500?pl.n:(x<RFX?'West':'East')+' Ahmedabad';
   if(best){const n=best.s.pl.name;return [n,area+(best.s.k==='mot'?' · expressway':best.s.k==='tru'?' · highway':''),pl&&pl.g||'અમદાવાદ','r'+n]}
   return [area,'Ahmedabad',pl&&pl.g||'અમદાવાદ','a'+area]}
 // traffic on the region roads keeps re-appearing around you so the highways never feel empty
