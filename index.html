@@ -3241,11 +3241,11 @@ const RAMPS=[-1050,-560,-180,200,520,1000];
 const ZONES={flower:{x0:-300,x1:-172,z0:290,z1:420},event:{x0:172,x1:320,z0:290,z1:420},ashram:{x0:-300,x1:-172,z0:-1250,z1:-1100},open:{x0:0,x1:0,z0:9e5,z1:9e5},showroom:{x0:-242,x1:-172,z0:52,z1:150}};
 const atalZ=()=>{const b=BRIDGES.find(q=>q.type==='atal');return b?b.z:350};
 /* west Riverfront Road bends inland past the Flower Park (Paldi), as surveyed in riverfront_west: |x| of its centre by z, 146 (straight) elsewhere */
-let WRT=null,RBZ=null;const WR0=-4000;   /* RBZ: z of the roundabout where the bend starts */
+let WRT=null,RBZ=null,WSS=null;const WR0=-4000;   /* RBZ: z of the roundabout where the bend starts */
 function wRoadX(z){if(!WRT)return 146;const f=(z-WR0)/5,i=Math.floor(f);if(i<0||i>=WRT.length-1)return 146;return WRT[i]+(WRT[i+1]-WRT[i])*(f-i)}
 const rdX=(x,z)=>x<0?wRoadX(z):146;
 function inWPark(x,z){return x<-W.WALL_END&&-x<wRoadX(z)-10}
-function wHit(x0,x1,z0,z1){for(let z=z0;z<=z1+.01;z+=Math.max(2,(z1-z0)/4)){const r=wRoadX(z);if(r>147&&x1>-(r+12))return true}return false}
+function wHit(x0,x1,z0,z1){if(WSS)for(let i=1;i<WSS.length;i++){const[a,b]=WSS[i-1],[c,d]=WSS[i];if(x1>Math.min(a,c)-8&&x0<Math.max(a,c)+8&&z1>Math.min(b,d)-8&&z0<Math.max(b,d)+8)return true}for(let z=z0;z<=z1+.01;z+=Math.max(2,(z1-z0)/4)){const r=wRoadX(z);if(r>147&&x1>-(r+12))return true}return false}
 /* the park keeps its ground clear for the flower-show dome and sculptures and the Atal Bridge landing */
 function parkClear(x,z,m){if(x>-152&&Math.abs(z-atalZ())<12)return false;const Z=ZONES.flower,cx=(Z.x0+Z.x1)/2,cz=(Z.z0+Z.z1)/2;if(Math.hypot((x-cx)/(36+m),(z-cz)/(25+m))<1)return false;
   return ![[Z.x1-3,Z.z0+22,9],[Z.x0+20,Z.z1-24,7],[Z.x1-20,Z.z1-25,7],[Z.x0+20,Z.z0+26,6],[Z.x1-24,Z.z0+48,9]].some(c=>Math.hypot(x-c[0],z-c[1])<c[2]+m)}
@@ -3259,6 +3259,7 @@ function applyMapData(d){MAPDATA=d;W.ZMAX=d.half-60;W.XMAX=1100;ZLEN=W.ZMAX*2+10
   if(d.wpark){const K=[[-600,146],[-520,202],[-470,210],[-425,218],[-375,231],[-300,250],[210,250],[330,146]].map(k=>[az+k[0],k[1]]);
     const lin=z=>{if(z<=K[0][0])return 146;for(let i=1;i<K.length;i++)if(z<=K[i][0]){const a=K[i-1],b=K[i];return a[1]+(b[1]-a[1])*(z-a[0])/(b[0]-a[0])}return 146};
     RBZ=az-600;const raw=[];for(let z=WR0;z<=-WR0;z+=5)raw.push(lin(z));WRT=raw.map((v,i)=>{let t=0,n=0;for(let j=i-8;j<=i+8;j++)if(j>=0&&j<raw.length){t+=raw[j];n++}return t/n});
+    WSS=[[-wRoadX(RBZ)-13,0],[-224,0],[-248,0],[-274,-3],[-302,-8],[-322,-12],[-344,-22]].map(([x,dz])=>[x,RBZ+dz]);   /* side street west off the roundabout, from the blend */
     Object.assign(ZONES.flower,{x0:-236,x1:-140,z0:az-300,z1:az-14});Object.assign(ZONES.event,{x0:-236,x1:-140,z0:az+20,z1:az+190});
     /* city streets that ran up to the old road now stop at the bent road's outer kerb */
     const inPk=(x,z)=>x<0&&wRoadX(z)>147&&-x<wRoadX(z)+10.5,R2=[];
@@ -3651,7 +3652,9 @@ function buildLandmarks(){
     const rcx=-wRoadX(RBZ),ra=new T.Mesh(new T.CircleGeometry(15,56).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:C('#3b3c3e'),roughness:.92,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-24}));
     ra.position.set(rcx,W.CITY_Y+.045,RBZ);ra.receiveShadow=true;scene.add(ra);
     B.add('conc',new T.CylinderGeometry(7.3,7.3,.3,48),'#d8d3c8',M4(rcx,W.CITY_Y+.15,RBZ));B.add('conc',new T.CylinderGeometry(6.9,6.9,.4,48),'#5b7f34',M4(rcx,W.CITY_Y+.2,RBZ));
-    B.add('conc',new T.CylinderGeometry(4,4.2,.55,40),'#ff9f1c',M4(rcx,W.CITY_Y+.3,RBZ));B.add('conc',new T.CylinderGeometry(1.8,2,.7,28),'#e63946',M4(rcx,W.CITY_Y+.4,RBZ))}
+    B.add('conc',new T.CylinderGeometry(4,4.2,.55,40),'#ff9f1c',M4(rcx,W.CITY_Y+.3,RBZ));B.add('conc',new T.CylinderGeometry(1.8,2,.7,28),'#e63946',M4(rcx,W.CITY_Y+.4,RBZ));
+    {const pos=[],idx=[];WSS.forEach(([x,z],i)=>{const[px,pz]=WSS[Math.max(0,i-1)],[nx,nz]=WSS[Math.min(WSS.length-1,i+1)];const dx=nx-px,dz=nz-pz,L=Math.hypot(dx,dz);pos.push(x-dz/L*5,0,z+dx/L*5,x+dz/L*5,0,z-dx/L*5);if(i)idx.push(2*i-2,2*i-1,2*i,2*i-1,2*i+1,2*i)});const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();if(g.attributes.normal.getY(0)<0){idx.reverse();g.setIndex(idx);g.computeVertexNormals()}
+    const sm=new T.Mesh(g,ra.material);sm.position.y=W.CITY_Y+.04;sm.receiveShadow=true;scene.add(sm)}}
   const FL=['#e63946','#ff9f1c','#ffd23f','#d62aa1','#ffffff','#9b5de5','#f15bb5'];const beds=[];
   // the flower-show sculptures need their ground clear: [x, z, radius]
   const FS_CLEAR=[[Z.x1-3,Z.z0+22,9],[Z.x0+20,Z.z1-24,7],[Z.x1-20,Z.z1-25,7],[Z.x0+20,Z.z0+26,6],[Z.x1-24,Z.z0+48,9]];
@@ -3858,6 +3861,7 @@ function locate(x,z,y){const ax=Math.abs(x),side=x<0?'West bank':'East bank',ar=
     for(const z of zz)a.push(+((s<0&&RBZ!==null&&Math.abs(z-RBZ)<11?-(wRoadX(RBZ)+Math.sqrt(121-(z-RBZ)**2)):s*rdX(s,z))+RFX).toFixed(1),+(z+RFZ).toFixed(1));navRoads.push(a)}
   for(const b of BRIDGES){const a=[b.type==='atal'?6:b.w,b.type==='atal'?'ser':'pri'];for(const x of b.type==='atal'?[-226,-146,-136,-102,-68,-34,0,34,68,102,136,146,226]:[-226,-146,146,226])a.push(+(x+RFX).toFixed(1),+(b.z+bOff(b,x)+RFZ).toFixed(1));navRoads.push(a)}
   const navNames=navRoads.map((r,i)=>i>=MAPDATA.roads.length?(i<MAPDATA.roads.length+2?'Riverfront Road':BRIDGES[i-MAPDATA.roads.length-2].name):'');
+  if(WSS)navRoads.push([10,'sec',...WSS.flatMap(([x,z])=>[+(x+RFX).toFixed(1),+(z+RFZ).toFixed(1)])]);
   const mapBld=[...BLD,...GLS].map(b=>[b.cx+RFX,b.cz+RFZ,b.w||b.x1-b.x0,b.d||b.z1-b.z0,-(b.ry||0)]);
   return {scene,W,ZL,BRIDGES,ZONES,probe,railBlock,update,night,locate:(x,z,y)=>locate(x-RFX,z-RFZ,y-RFY),showNear,useShow,inBlock,navRoads,navNames,mapBld,addCol}
 }
