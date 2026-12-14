@@ -1848,6 +1848,7 @@ function updateNearby(){nearUse=null;const pr=$('#prompt');
   if(P.mode==='walk'&&G.phase==='play'&&!nearUse){if(TEA&&Math.hypot(P.x-TEA.x,P.z-TEA.z)<4.5){const tk=canTalk(7.5);nearUse=tk?{k:'talk',t:tk,key:'E',txt:'talk to '+tk.m.who}:{k:'food',item:'chai',price:10,key:'E',txt:'buy cutting chai · ₹10'}}
     else for(const q of KIRANA)if(Math.hypot(P.x-q.fx,P.z-q.fz)<3){nearUse={k:'food',item:'snack',price:20,key:'E',txt:'buy a samosa · ₹20'};break}}
   {const tk=canTalk();if(tk)nearUse={k:'talk',t:tk,key:'E',txt:'talk to '+tk.m.who}}
+  {const b=HOME.spots.rbi;if(b&&P.mode==='walk'&&Math.hypot(P.x-b.x,P.z-b.z)<4)nearUse={k:'bank',key:'E',txt:HOME.own?(HOME.loan>0?'pay home loan EMI · ₹'+HOME.EMI.toLocaleString('en-IN')+' (₹'+HOME.loan.toLocaleString('en-IN')+' left)':'loan paid off'):'buy a home in the old city · ₹20,000 down + ₹30 lakh loan'}}
   {const su=storyUse();if(su)nearUse=su}   // the story: talk to its people, photograph its evidence
   {const jd=jobOffer();if(jd)nearUse={k:'job',d:jd,key:'E',txt:'take a chai delivery from Kanu kaka'}}
   {const st=nearSeat();if(st&&(!nearUse||st.d<1))nearUse={k:'sit',s:st,key:'E',txt:'sit down'}}
@@ -1860,7 +1861,7 @@ function updateNearby(){nearUse=null;const pr=$('#prompt');
   if(BUSR.riding){const b=BUSR.riding,cur=b.r.stops[b.next].name;nearUse={k:'busride',key:'E',txt:b.state==='dwell'?'get off at '+cur:BUSR.req?'stay on the bus':'get off at the next stop · '+cur}}
   let si;if(nearUse&&G.phase==='play'&&!bmOpen){pr.textContent=(isTouch?'Tap here':'Press '+(nearUse.key||'E'))+' · '+nearUse.txt;pr.hidden=false}else pr.hidden=true;
   updateTasks()}
-function useNearby(){if(!nearUse)return;if(nearUse.k==='story'){storyDo(nearUse);return}if(nearUse.k==='busstop'){busCall(nearUse.st);return}if(nearUse.k==='metro'){metroBoard(nearUse.mo);return}if(nearUse.k==='metroride'){metroRideUse();return}if(nearUse.k==='brts'){brtsRide(nearUse.i);return}if(nearUse.k==='sit'){sitDown(nearUse.s);return}if(nearUse.k==='stand'){standUp();return}if(nearUse.k==='busride'){busRideUse();return}if(nearUse.k==='bus'){boardBus(nearUse.b);return}if(nearUse.k==='food'){buyFood(nearUse);return}if(nearUse.k==='talk'){startMission(nearUse.t);return}if(nearUse.k==='job'){jobStart(nearUse.d);return}if(nearUse.k==='boat'){boardBoat();return}if(nearUse.k==='ashore'){leaveBoat();return}if(nearUse.k==='show'){RF.useShow(nearUse.s);return}if(nearUse.k==='vehicle'){enterParked(nearUse.v);return}if(nearUse.k==='exit'){exitVehicle();return}if(nearUse.k==='scooter'){parkedScooter.visible=false;setMode('scooter',true);P.x=parkedScooter.position.x;P.z=parkedScooter.position.z;P.h=parkedScooter.rotation.y;toast('Activa started. Helmet on.')}
+function useNearby(){if(!nearUse)return;if(nearUse.k==='bank'){bankUse();return}if(nearUse.k==='story'){storyDo(nearUse);return}if(nearUse.k==='busstop'){busCall(nearUse.st);return}if(nearUse.k==='metro'){metroBoard(nearUse.mo);return}if(nearUse.k==='metroride'){metroRideUse();return}if(nearUse.k==='brts'){brtsRide(nearUse.i);return}if(nearUse.k==='sit'){sitDown(nearUse.s);return}if(nearUse.k==='stand'){standUp();return}if(nearUse.k==='busride'){busRideUse();return}if(nearUse.k==='bus'){boardBus(nearUse.b);return}if(nearUse.k==='food'){buyFood(nearUse);return}if(nearUse.k==='talk'){startMission(nearUse.t);return}if(nearUse.k==='job'){jobStart(nearUse.d);return}if(nearUse.k==='boat'){boardBoat();return}if(nearUse.k==='ashore'){leaveBoat();return}if(nearUse.k==='show'){RF.useShow(nearUse.s);return}if(nearUse.k==='vehicle'){enterParked(nearUse.v);return}if(nearUse.k==='exit'){exitVehicle();return}if(nearUse.k==='scooter'){parkedScooter.visible=false;setMode('scooter',true);P.x=parkedScooter.position.x;P.z=parkedScooter.position.z;P.h=parkedScooter.rotation.y;toast('Activa started. Helmet on.')}
   else if(nearUse.k==='bell'){ST.bells++;if(AU.ctx){const t=AU.ctx.currentTime;for(let k=0;k<3;k++){bell(1180,t+k*.45,.18);bell(1770,t+k*.45,.08)}}}}
 
 // ---------- minimap ----------
@@ -1954,7 +1955,7 @@ function hitVehicle(x,z,fx,fz,hw,hl,tv){const [pl,pw]=PDIM[P.mode]||[1,.5],pfx=M
     if(pu<=0||pv<=0)continue;let mx,mz;if(pu<pv){const s=Math.sign(lu)||1;mx=fz*s*pu;mz=-fx*s*pu}else{const s=Math.sign(lv)||1;mx=fx*s*pv;mz=fz*s*pv}
     P.x+=mx;P.z+=mz;const L=Math.hypot(mx,mz)||1,nx=mx/L,nz=mz/L,vn=P.vx*nx+P.vz*nz;if(vn<0){P.vx-=nx*vn*1.3;P.vz-=nz*vn*1.3}pushed=true}
   if(pushed){const rel=Math.hypot(P.vx-fx*tv,P.vz-fz*tv);if(rel>5&&G.time-(G.lastHit||0)>.8){G.lastHit=G.time;crash(rel*.5);if(P.mode==='walk')knockDown(rel,fx*Math.sign(tv||1),fz*Math.sign(tv||1));if(P.mode!=='walk')addHeat(rel>9?1.3:.7,'You hit a vehicle. The traffic police saw that.')}}}
-function updateWorld(dt){const t=G.time;updateLandmarks(dt);updateCity(dt);updateMetro(dt);updateSignals(dt);if(water)water.material.uniforms.time.value+=dt*.5;if(typeof nightMats==='function')nightMats();updateWaypoint();updateNav(dt);if(RF)RF.update(dt);if(water){water.visible=Math.hypot(camera.position.x,camera.position.z)<5000;throttleMirror(water)}
+function updateWorld(dt){const t=G.time;updateLandmarks(dt);homeTick();updateCity(dt);updateMetro(dt);updateSignals(dt);if(water)water.material.uniforms.time.value+=dt*.5;if(typeof nightMats==='function')nightMats();updateWaypoint();updateNav(dt);if(RF)RF.update(dt);if(water){water.visible=Math.hypot(camera.position.x,camera.position.z)<5000;throttleMirror(water)}
   for(const f of FLAGS)f.rotation.y=Math.sin(t*2+f.position.x)*.4;
   // traffic along polylines (keep left)
   // queueing: a few times a second each vehicle learns who is directly ahead of it on the same road and direction, then holds a gap instead of driving through it
@@ -3126,7 +3127,7 @@ if(isTouch){const joy=$('#joy'),knob=$('#knob');let jid=null;
   const drvSet=v=>{let m=v;try{if(m)localStorage.setItem('drvLay',m);else m=localStorage.getItem('drvLay')||(IS_PHONE?'stick':'buttons')}catch(err){m=m||'stick'}document.body.classList.toggle('drvBtns',m==='buttons');$('#pDrv').textContent='Driving: '+(m==='buttons'?'buttons':'stick')};drvSet();$('#pDrv').hidden=false;
   $('#pDrv').addEventListener('click',()=>drvSet(document.body.classList.contains('drvBtns')?'stick':'buttons'));
   // there is no Use button: a tap on the prompt ("Tap here · ...") does what the prompt says
-  $('#prompt').addEventListener('pointerdown',e=>{e.preventDefault();if(G.scene){nextLine();return}if(nearUse&&['story','talk','job','boat','ashore','bell','scooter','show','food','bus','busride','sit','stand','metro','metroride','busstop','brts'].includes(nearUse.k))useNearby();else if(P.mode!=='walk'||nearParked())enterExit();else useNearby()});
+  $('#prompt').addEventListener('pointerdown',e=>{e.preventDefault();if(G.scene){nextLine();return}if(nearUse&&['story','talk','job','boat','ashore','bell','scooter','show','food','bus','busride','sit','stand','metro','metroride','busstop','brts','bank'].includes(nearUse.k))useNearby();else if(P.mode!=='walk'||nearParked())enterExit();else useNearby()});
   // the ride picker opens from Menu > Change ride, and a tap anywhere outside it closes it again
   $('#pRide').addEventListener('click',()=>{pausePanel(false);document.body.classList.add('modesOpen')});
   addEventListener('pointerdown',e=>{if(document.body.classList.contains('modesOpen')&&!e.target.closest('#modes'))document.body.classList.remove('modesOpen')},true);
@@ -5743,6 +5744,17 @@ function storyCam(S){const o=S.opt,t=clamp(S.t/Math.max(.1,S.dur),0,1),e=t*t*(3-
   camera.position.set(px,py,pz);camera.lookAt(c[3],c[4]-.05,c[5]);camera.fov=c[6];camera.updateProjectionMatrix();return true}
 
 // ---------- the opening ----------
+// ---------- your own home: after 3 missions, ₹20,000 down at the RBI counter and a ₹30 lakh loan; then every game starts at home ----------
+const HOME={own:false,loan:0,EMI:1500,PRICE:3020000,DOWN:20000,spots:{}};
+try{Object.assign(HOME,JSON.parse(localStorage.getItem('amdHome')||'{}'),{spots:{}})}catch(e){}
+const homeSave=()=>{try{localStorage.setItem('amdHome',JSON.stringify({own:HOME.own,loan:HOME.loan}))}catch(e){}};
+const HOMEPT=()=>({rbi:RL(-262,-700),home:RL(560,-420)});   /* RBI on Ashram Road above Nehru Bridge; home in the old city pols east of it */
+function homeTick(){if(!RF)return;const pts=HOMEPT();for(const k in pts){if(HOME.spots[k]||k==='home'&&!HOME.own)continue;const p=pts[k];if(Math.hypot(P.x-p.x,P.z-p.z)>140)continue;   /* placed once the city round it has loaded, so it lands on open ground */
+    const [x,z,y]=freeSpot(p.x,p.z),g=new T.Group(),tx=k==='rbi'?cbTextTex('RESERVE BANK OF INDIA','ભારતીય રિઝર્વ બેંક · Home loans','#1d3a6e','#f3e7c4'):cbTextTex('YOUR HOME','તમારું ઘર','#7a2e1d','#fff3d6');
+    g.add(new T.Mesh(new T.CylinderGeometry(.08,.08,3.2,8),new T.MeshStandardMaterial({color:C('#555a60')})).translateY(1.6));g.add(new T.Mesh(new T.PlaneGeometry(2.6,.65),new T.MeshBasicMaterial({map:tx,side:T.DoubleSide})).translateY(3.3));g.position.set(x,y,z);scene.add(g);HOME.spots[k]={x,z}}}
+function bankUse(){if(HOME.own){if(HOME.loan<=0){toast('Loan fully paid. The house is all yours!');return}if((G.money||0)<HOME.EMI){toast('EMI is ₹'+HOME.EMI.toLocaleString('en-IN')+'. Earn a little more first.');return}addMoney(-HOME.EMI);HOME.loan=Math.max(0,HOME.loan-HOME.EMI);homeSave();toast('EMI paid · loan left ₹'+HOME.loan.toLocaleString('en-IN'));return}
+  if(SY.i<3){toast('Home loans open after you finish 3 missions');return}if((G.money||0)<HOME.DOWN){toast('You need ₹20,000 for the down payment');return}
+  addMoney(-HOME.DOWN);HOME.own=true;HOME.loan=HOME.PRICE-HOME.DOWN;homeSave();const h=HOMEPT().home;setWaypoint(h.x,h.z);toast('Home bought in the old city! ₹30 lakh RBI loan. From now on you start at home.')}
 function storySpawn(){if(!SY.ok)return null;const a=SA.rajuIn;return {x:a.x,y:0,z:a.z,h:Math.PI/2}}
 function storyBegin(){if(!SY.ok){setTimeout(greet,900);return}
   if(!SY.intro&&SY.i===0){storyIntro();return}
@@ -5786,7 +5798,7 @@ function legDone(){const m=MISS[SY.i];if(WP.story)clearWaypoint();SY.duty=false;
   SY.leg++;if(SY.leg>=m.legs.length){missionPassed(m);return}
   if(SY.leg===1)reveal('Level '+m.lvl+' · Mission '+m.n,m.title,m.guj);
   legStart()}
-function missionPassed(m){addMoney(m.pay);SY.i++;SY.leg=0;stSave();runnerStop(true);for(const k in NP)NP[k].gone=false;
+function missionPassed(m){addMoney(m.pay);SY.i++;if(SY.i===3&&!HOME.own)setTimeout(()=>{const b=HOMEPT().rbi;setWaypoint(b.x,b.z);toast('You can buy your own home now! Go to the RBI on Ashram Road.')},6000);SY.leg=0;stSave();runnerStop(true);for(const k in NP)NP[k].gone=false;
   if(AU.ctx){const tt=AU.ctx.currentTime;bell(880,tt,.1);bell(1320,tt+.12,.08);bell(1760,tt+.26,.07)}
   if(m.end){addMoney(LV[m.lvl].reward);cbWanted();SY.phase='card';stCast();$('#obj').hidden=true;setTimeout(()=>showCase(m),900);return}
   reveal('Mission passed','+ ₹'+m.pay.toLocaleString('en-IN'),m.guj);legStart()}
@@ -5929,7 +5941,8 @@ async function init(){
     let [sx,sz]=LW(HOUSE.x,HOUSE.z,HOUSE.ry,.8,15.5),sy=0,sh=HOUSE.ry+Math.PI;
     if(LM_SIGN){sx=LM_SIGN.x+8;sz=LM_SIGN.z+4;sy=LM_SIGN.y;sh=Math.atan2(LM_SIGN.x-sx,LM_SIGN.z-sz)}   /* on the lower promenade by the water, looking at the I ❤ Amdavad sign */
     else{const rf=PLACES.find(q=>/Riverfront/.test(q.name));if(rf){const sp=freeSpot(rf.x-13,rf.z);sx=sp[0];sz=sp[1];sy=sp[2];sh=-Math.PI/2}}
-    {const s=storySpawn();if(s){sx=s.x;sy=s.y;sz=s.z;sh=s.h}}   /* the story opens in the Crime Branch forecourt */
+    {const s=storySpawn();if(s){sx=s.x;sy=s.y;sz=s.z;sh=s.h}}
+    if(HOME.own&&RF){const h=HOMEPT().home;cityBuildAround(h.x,h.z);const sp=freeSpot(h.x,h.z);sx=sp[0];sz=sp[1];sy=sp[2]}   /* bought a home: every game starts there */   /* the story opens in the Crime Branch forecourt */
     Object.assign(P,{x:sx,y:sy,z:sz,h:sh});P.safe={x:sx,y:sy,z:sz,h:sh};
     setMode('walk',true);onResize();bloom.threshold=1.6;bloom.strength=.28;{const ch=document.querySelector('#pickTime .chip.on');G.hour=G.hourT=ch?parseFloat(ch.dataset.v):7.4}G.spawn={x:sx,y:sy,z:sz,h:sh};applyTime(G.hour,true);
     // build every material's shader now (renderer.compile covers hidden objects too), so nothing stalls play the first time it shows
@@ -5937,7 +5950,7 @@ async function init(){
     applyGfx(false);   /* the saved Graphics settings */
     await step(.98,'Getting the graphics ready…');try{renderer.compile(scene,camera)}catch(e){console.warn('shader warm-up',e)}lpBar(1);
     $('#status').textContent=isTouch?'Ready. Left stick to move, buttons on the right.':'Ready. Press Enter or click below.';$('#go').disabled=false;{const b=$('#loadBar');if(b)b.classList.add('done')}
-    if(/[?&]debug/.test(location.search))window.SG={SY,MISS,NP,SA,RUN,CB,CBV,cbKey,legDone,legStart,storyFail,showCase,stSave,stCast,
+    if(/[?&]debug/.test(location.search))window.SG={HOME,HOMEPT,homeTick,bankUse,updateNearby,cityBuildAround,addMoney,get nearUseB(){return nearUse},SY,MISS,NP,SA,RUN,CB,CBV,cbKey,legDone,legStart,storyFail,showCase,stSave,stCast,
       /* testing aid: run n frames now, without waiting for the browser (a background tab gets almost none) */
       pump(n){const raf=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;try{for(let k=0;k<n;k++){const t=performance.now();last=t-33.4;frame(t)}}finally{window.requestAnimationFrame=raf}},
       SIG,BUSR,busCall,stopNear,get BOAT(){return BOAT},get CAM(){return CAM},get BMV(){return BMV},get trM(){return trM},LODS,ASSETS,cityBuildTile,METRO,metroBoard,metroNear,metroAlight,metroRideUse,metroStep,metroTrain,get CITY(){return CITY},get PLACES(){return PLACES},travelTo,LM,get RF(){return RF},probeG:(x,z,y)=>probe(x,z,y||40,60).ground,ACT,SEATS,sitDown,standUp,fightMove,knockDown,heroRide,models,get P(){return P},PED,PEOPLE_ANIM,get HERO_PROPS(){return HERO_PROPS},PAT,ST,takePatang,showDayCard,newDay,photoMode,get patGot(){return patGot},frame,setWaypoint,clearWaypoint,exitVehicle,HOUSE,renderer,scene,camera,composer,updateWorld,updatePlayer,updateHUD,updateNearby,updateCamera,drawMap,P,G,CAM,TASKS,PARKED,PED,TR,WP,NAV,MODES,get taskIdx(){return taskIdx},probe,inPond,locate,MKT,BUSR,useNearby,get nearUse(){return nearUse},CHOWK};
