@@ -10,9 +10,15 @@ if (!is_array($d) || !is_string($d['sid'] ?? null) || $d['sid'] === '' || !is_st
 if (!in_array(preg_replace('/^www\./', '', $site), ['amdavad.life'], true)) { echo '{"ok":true}'; exit; } // count the real site only: ignore localhost and preview domains
 require __DIR__ . '/db.php';
 $page = explode('#', explode('?', $d['page'])[0])[0];
+$sid = substr($d['sid'], 0, 64); $device = substr((string)($d['device'] ?? 'Unknown'), 0, 30);
+$isNew = !$db->query('select 1 from events where site=' . $db->quote($site) . ' and sid=' . $db->quote($sid) . ' limit 1')->fetchColumn();
+$m = (new DateTime('now', new DateTimeZone('Asia/Kolkata')))->format('Y-m');
+$db->prepare('insert or ignore into months(site,m) values(?,?)')->execute([$site, $m]);
+$db->prepare('update months set sessions=sessions+?, mobile=mobile+?, views=views+?, secs=secs+? where site=? and m=?')->execute([
+    $isNew ? 1 : 0, ($isNew && $device === 'Mobile') ? 1 : 0, $d['kind'] === 'page' ? 1 : 0, $d['kind'] === 'heartbeat' ? 5 : 0, $site, $m]); // a heartbeat is 5 s of visible time
 $db->prepare('insert into events values(?,?,?,?,?,?,?)')->execute([
-    $site, substr($d['sid'], 0, 64), substr($page, 0, 300),
-    substr((string)($d['source'] ?? 'Direct'), 0, 150), substr((string)($d['device'] ?? 'Unknown'), 0, 30),
+    $site, $sid, substr($page, 0, 300),
+    substr((string)($d['source'] ?? 'Direct'), 0, 150), $device,
     $d['kind'], microtime(true)]);
 if (random_int(1, 50) === 1) $db->exec('delete from events where ts<' . (time() - 30 * 86400)); // 30-day retention
 echo '{"ok":true}';

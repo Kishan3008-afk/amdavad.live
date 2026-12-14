@@ -10,4 +10,5 @@ $q = function ($sql, $args = []) use ($db) { $s = $db->prepare($sql); $s->execut
 $active = $q('select site,sid,page,source,device,ts,(select min(b.ts) from events b where b.site=a.site and b.sid=a.sid) as started from events a where ts>? and rowid=(select max(b.rowid) from events b where b.site=a.site and b.sid=a.sid) order by ts desc', [$now - 15])->fetchAll(PDO::FETCH_ASSOC);
 $today = $q('select count(*) from (select distinct site,sid from events where ts>?)', [$now - 86400])->fetchColumn();
 $events = $q("select site,sid,page,kind,ts,(select min(b.ts) from events b where b.site=e.site and b.sid=e.sid) as started,(select max(b.ts) from events b where b.site=e.site and b.sid=e.sid) as last from events e where kind='page' order by rowid desc limit 100")->fetchAll(PDO::FETCH_ASSOC);
-echo json_encode(['active' => $active, 'today' => (int)$today, 'events' => $events, 'now' => $now]);
+$months = $q("select site, m, sessions, views, secs, mobile from months where m >= '2026-12' order by m desc")->fetchAll(PDO::FETCH_ASSOC);
+echo json_encode(['active' => $active, 'today' => (int)$today, 'events' => $events, 'months' => $months, 'now' => $now]);
