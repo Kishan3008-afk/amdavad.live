@@ -734,7 +734,8 @@ body.ios:not(.standalone) #iosHint{display:block}
     if(fin)return;if(bar.classList.contains('done')||!go.disabled){fin=1;mo.disconnect();(function end(){if(shown<99.9)return requestAnimationFrame(end);
       setTimeout(function(){boot.classList.add('out');go.classList.add('ready');setTimeout(function(){boot.remove()},800)},500)})()}   /* hold the finished bridge a moment */
   }
-  var shown=0,fin=0;(function tick(){var w=fin?100:parseFloat(bar.firstChild.style.width)||0;if(shown<w){shown=Math.min(w,shown+Math.max(.1,(w-shown)*.06));draw(shown);pct.textContent=shown.toFixed(1)+'%'}if(shown<100)requestAnimationFrame(tick)})();
+  var shown=0,fin=0,lt=performance.now();(function tick(){var now=performance.now(),dt=Math.min(.25,(now-lt)/1000);lt=now;var w=fin?100:parseFloat(bar.firstChild.style.width)||0;if(shown<w){shown=Math.min(w,shown+Math.max(12*dt,(w-shown)*Math.min(1,4*dt)));   /* by time, not frames: a slow device still catches up in about a second */
+      draw(shown);pct.textContent=shown.toFixed(1)+'%'}if(shown<100)requestAnimationFrame(tick)})();
   var mo=new MutationObserver(sync);
   mo.observe(st,{childList:true,characterData:true,subtree:true});
   mo.observe(bar,{attributes:true,subtree:true,attributeFilter:['style','class']});
