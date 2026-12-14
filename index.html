@@ -614,6 +614,7 @@ body.ios:not(.standalone) #iosHint{display:block}
     <button data-mode="walk"><kbd>4</kbd><i class="mi" aria-hidden="true">🚶</i><span>Walk</span></button>
     <button data-mode="auto"><kbd>5</kbd><i class="mi" aria-hidden="true">🛺</i><span>Auto</span></button>
     <button data-mode="scooter"><kbd>6</kbd><i class="mi" aria-hidden="true">🛵</i><span>Scooter</span></button>
+    <button data-mode="heli"><kbd>7</kbd><i class="mi" aria-hidden="true">🚁</i><span>Heli</span></button>
   </div>
   <button id="tRide" aria-label="Change ride: walk or a vehicle"><span>🚶 Walk / 🚗 Ride</span></button>
   <button id="tMenu" aria-label="Menu: time, car, camera, sound, photo, full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5h14M5 12h14M5 16.5h9"/></svg><span>Menu</span></button>
@@ -860,6 +861,53 @@ renderer.shadowMap.enabled=true; renderer.shadowMap.type=T.PCFSoftShadowMap; ren
 const ANISO=Math.min(8,renderer.capabilities.getMaxAnisotropy());
 
 const scene=new T.Scene();
+/* The riverfront curves like the real Sabarmati road (OpenStreetMap route, Vasna to Gandhi Bridge). Only the PICTURE is bent: everything still
+   lives on the straight layout, so collisions, missions and traffic are untouched. RF_B: metres east by z, from z=-2000 every 150 m.
+   The maps draw the same curve. */
+const RF_B=[-187,-199,-210,-222,-224,-216,-209,-201,-186,-156,-109,-66,-41,-21,-3,-4,-25,-46,-57,-56,-63,-87,-111,-155,-221,-293,-378,-439,-444];
+function rfBend(x,z){const k=Math.min(1,Math.max(0,(Math.abs(x+11920)-1100)/1500));if(k>=1)return 0;const f=Math.min(RF_B.length-1.001,Math.max(0,(z+2000)/150)),i=Math.floor(f);
+  return (RF_B[i]+(RF_B[i+1]-RF_B[i])*(f-i))*(1-k*k*(3-2*k))}
+const RF_GLSL=`
+const float RF_B[${RF_B.length}]=float[${RF_B.length}](${RF_B.map(v=>v.toFixed(1)).join(',')});
+float rfBend(vec2 p){float k=smoothstep(1100.0,2600.0,abs(p.x+11920.0));float f=clamp((p.y+2000.0)/150.0,0.0,float(${RF_B.length})-1.001);int i=int(f);return mix(RF_B[i],RF_B[i+1],f-float(i))*(1.0-k);}
+`;
+T.ShaderChunk.common+=RF_GLSL;
+T.ShaderChunk.project_vertex=T.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;','mvPosition = modelMatrix * mvPosition; mvPosition.x += rfBend( mvPosition.xz ); mvPosition = viewMatrix * mvPosition;');
+T.ShaderChunk.worldpos_vertex=T.ShaderChunk.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;','worldPosition = modelMatrix * worldPosition; worldPosition.x += rfBend( worldPosition.xz );');
+/* the maps draw the same curve: rfX is where a point is drawn; rfLine and rfTrace follow it between far-apart points */
+const rfX=(x,z)=>x+rfBend(x,z);
+function rfTrace(g,X,Y,ax,az,bx,bz){const n=Math.abs(bz-az)>60&&Math.abs(ax+11920)<2600?Math.ceil(Math.abs(bz-az)/60):1;for(let i=1;i<=n;i++){const x=ax+(bx-ax)*i/n,z=az+(bz-az)*i/n;g.lineTo(X(x,z),Y(z))}}
+function rfLine(g,X,Y,ax,az,bx,bz){g.moveTo(X(ax,az),Y(az));rfTrace(g,X,Y,ax,az,bx,bz)}
+function rfRiver(g,X,Y){const a=RFX-RF.W.RIVER,b=RFX+RF.W.RIVER,z0=RFZ-RF.ZL,z1=RFZ+RF.ZL;g.moveTo(X(a,z0),Y(z0));rfTrace(g,X,Y,a,z0,a,z1);g.lineTo(X(b,z1),Y(z1));rfTrace(g,X,Y,b,z1,b,z0);g.closePath()}
+/* culling must test where things are drawn, not where they are stored */
+{const F=T.Frustum.prototype,os=F.intersectsSphere,ob=F.intersectsBox,s2=new T.Sphere(),b2=new T.Box3();
+  F.intersectsSphere=function(s){const b=rfBend(s.center.x,s.center.z);if(!b)return os.call(this,s);s2.copy(s);s2.center.x+=b;s2.radius*=1.3;return os.call(this,s2)};
+  F.intersectsBox=function(x){if(x.max.x<-14520||x.min.x>-9320)return ob.call(this,x);b2.copy(x);b2.min.x-=450;b2.max.x+=10;return ob.call(this,b2)}}
+/* long slabs (river, promenade, roads) only have corners at their far ends: cut them into pieces that can follow the curve */
+function rfSlice(root){root.updateMatrixWorld(true);const bb=new T.Box3(),v=new T.Vector3();
+  root.traverse(o=>{const g=o.geometry;if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!g||!g.attributes.position||g.userData.sliced)return;
+    bb.setFromObject(o);if(bb.max.x<-14520||bb.min.x>-9320||bb.min.z>2200||bb.max.z<-2000||bb.max.z-bb.min.z<60)return;
+    const src=g.index?g.toNonIndexed():g,names=Object.keys(src.attributes),sz=names.map(n=>src.attributes[n].itemSize),zi=[];let off=0,po=0;
+    names.forEach((n,i)=>{if(n==='position')po=off;off+=sz[i]});
+    const vert=i=>{const a=[];names.forEach(n=>{const t=src.attributes[n];for(let c=0;c<t.itemSize;c++)a.push(c===0?t.getX(i):c===1?t.getY(i):c===2?t.getZ(i):t.getW(i))});return a};
+    const wz=a=>v.set(a[po],a[po+1],a[po+2]).applyMatrix4(o.matrixWorld).z,out=[],groups=src.groups.length?src.groups:[{start:0,count:src.attributes.position.count,materialIndex:0}],ng=[];
+    for(const gr of groups){const from=out.length;
+      for(let i=gr.start;i<gr.start+gr.count;i+=3){const stack=[[vert(i),vert(i+1),vert(i+2)]];
+        while(stack.length){const t=stack.pop(),z=t.map(wz);let e=0,d=0;for(let k=0;k<3;k++){const s=Math.abs(z[k]-z[(k+1)%3]);if(s>d){d=s;e=k}}
+          if(d<=40||Math.max(...z)<-2100||Math.min(...z)>2300){out.push(...t);continue}
+          const a=t[e],b=t[(e+1)%3],c=t[(e+2)%3],m=a.map((q,k)=>(q+b[k])/2);stack.push([a,m,c],[m,b,c])}}
+      ng.push([from,out.length-from,gr.materialIndex])}
+    const ge=new T.BufferGeometry();off=0;names.forEach((n,i)=>{const A=new Float32Array(out.length*sz[i]);out.forEach((a,j)=>{for(let c=0;c<sz[i];c++)A[j*sz[i]+c]=a[off+c]});off+=sz[i];ge.setAttribute(n,new T.BufferAttribute(A,sz[i]))});
+    if(src.groups.length)for(const q of ng)ge.addGroup(...q);ge.userData.sliced=true;ge.computeBoundingSphere();o.geometry=ge})}
+/* draw one frame with the camera and the sun's shadow box moved onto the curve, then put them back */
+const _rfP=new T.Vector3(),_rfQ=new T.Quaternion(),_rfT=new T.Vector3();
+function rfRender(dt){const b=rfBend(camera.position.x,camera.position.z);if(!b)return composer.render(dt);
+  _rfP.copy(camera.position);_rfQ.copy(camera.quaternion);camera.getWorldDirection(_rfT).multiplyScalar(20).add(_rfP);
+  _rfT.x+=rfBend(_rfT.x,_rfT.z);camera.position.x+=b;camera.lookAt(_rfT);camera.updateMatrixWorld();
+  const sb=rfBend(sun.target.position.x,sun.target.position.z);sun.position.x+=sb;sun.target.position.x+=sb;sun.target.updateMatrixWorld();
+  composer.render(dt);
+  camera.position.copy(_rfP);camera.quaternion.copy(_rfQ);camera.updateMatrixWorld();sun.position.x-=sb;sun.target.position.x-=sb}
+
 scene.fog=new T.FogExp2(0x8a8f96,0.00105);
 const camera=new T.PerspectiveCamera(60,innerWidth/innerHeight,0.5,26000);
 camera.layers.enable(1);
@@ -1378,6 +1426,24 @@ function roadGridBuild(){RGRID=new Map();
   for(const r of MAPV.roads){const w=r[0],p=r.slice(2);
     for(let i=0;i<p.length-2;i+=2)push(p[i],p[i+1],p[i+2],p[i+3],w)}
 }
+/* Trees standing on a road: on a wide (4-lane) road they go to the middle, on a divider; on a narrower one out to the side they are nearest.
+   list: tree arrays with x at [ix] and z at [iz], changed in place (one still on a road after three moves is dropped). segs: [ax,az,bx,bz,width].
+   Returns the divider spots [x,z,ry]. */
+function treesOffRoads(list,segs,ix,iz,kerb){   /* kerb: never a divider, just that far outside the road (lamps) */const G=60,grid=new Map(),dividers=[];
+  for(const g of segs){const w=g[4];for(let cx=Math.floor((Math.min(g[0],g[2])-w)/G);cx<=Math.floor((Math.max(g[0],g[2])+w)/G);cx++)for(let cz=Math.floor((Math.min(g[1],g[3])-w)/G);cz<=Math.floor((Math.max(g[1],g[3])+w)/G);cz++){const k=cx+','+cz;let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(g)}}
+  const hits=(x,z)=>{const out=[];for(const g of grid.get(Math.floor(x/G)+','+Math.floor(z/G))||[]){const dx=g[2]-g[0],dz=g[3]-g[1],L=Math.hypot(dx,dz);if(L<.1)continue;const t=Math.max(0,Math.min(1,((x-g[0])*dx+(z-g[1])*dz)/(L*L))),px=g[0]+dx*t,pz=g[1]+dz*t,d=Math.hypot(x-px,z-pz);
+      if(d<g[4]/2+.6)out.push({g,px,pz,d,ux:dx/L,uz:dz/L})}return out.sort((a,b)=>a.d-b.d)};
+  const onDivider=new Set();
+  for(let i=list.length-1;i>=0;i--){const t=list[i];let h=hits(t[ix],t[iz]),ok=!h.length;
+    for(let pass=0;pass<3&&!ok;pass++){const n=h[0];
+      if(!kerb&&n.g[4]>=12&&hits(n.px,n.pz).every(o=>o.d<1)){const key=Math.round(n.px/9)+','+Math.round(n.pz/9);   /* one tree every 9 m of divider, none in a junction */
+        if(onDivider.has(key)||hits(n.px,n.pz).some(o=>Math.abs(o.ux*n.ux+o.uz*n.uz)<.9))break;onDivider.add(key);t[ix]=n.px;t[iz]=n.pz;dividers.push([n.px,n.pz,Math.atan2(n.ux,n.uz)]);ok=true;break}
+      const side=(t[ix]-n.px)*-n.uz+(t[iz]-n.pz)*n.ux<0?-1:1,o=(n.g[4]/2+(kerb||3))*side;t[ix]=n.px-n.uz*o;t[iz]=n.pz+n.ux*o;h=hits(t[ix],t[iz]);ok=!h.length}
+    if(!ok)list.splice(i,1)}
+  return dividers}
+const roadSegs=(roads,first)=>{const out=[];for(const r of roads)for(let i=first;i<r.length-2;i+=2)out.push([r[i],r[i+1],r[i+2],r[i+3],r[0]]);return out};
+/* the raised strip a divider tree stands in */
+const dividerStrips=(spots,y)=>{const g=new T.BoxGeometry(1.3,.3,4);const m=new T.Mesh(spots.length?T.BufferGeometryUtils.mergeBufferGeometries(spots.map(p=>g.clone().applyMatrix4(M4(p[0],y+.15,p[1],0,p[2]))),false):new T.BufferGeometry(),new T.MeshStandardMaterial({color:'#b9b4a8',roughness:.9}));m.receiveShadow=true;m.layers.set(1);return m};
 function onRoad(x,z,margin){
   if(!RGRID)roadGridBuild();
   const a=RGRID.get(Math.floor(x/RGC)+','+Math.floor(z/RGC));
@@ -1412,6 +1478,7 @@ function buildTrees(){for(const t of MAPV.trees)TREES_F.push([t[0],0,t[1],t[2],t
   for(const p of PONDS){let cx=0,cz=0;p.forEach(q=>{cx+=q[0];cz+=q[1]});cx/=p.length;cz/=p.length;for(let i=0;i<p.length;i+=2){const dx=p[i][0]-cx,dz=p[i][1]-cz,L=Math.hypot(dx,dz)||1;if(typeof TGATE!=='undefined'&&TGATE&&Math.hypot(p[i][0]+dx/L*8-TGATE.x,p[i][1]+dz/L*8-TGATE.z)<10)continue;TREES_N.push([p[i][0]+dx/L*8,0,p[i][1]+dz/L*8,rr(1,1.5),0])}}
   const trunk=new T.CylinderGeometry(.16,.28,1,6).translate(0,.5,0),blob=blobGeo();
   const GR=[['#3f5d26','#4b6b2c','#56742f'],['#6a7a3a','#7a8a44','#5f7035'],['#2f5a24','#3a6a2a','#2a4f1f']];
+  {const segs=[...roadSegs(MAPV.roads,2),...(MAPR?roadSegs(MAPR.roads,2):[])];scene.add(dividerStrips([...treesOffRoads(TREES_N,segs,0,2),...treesOffRoads(TREES_F,segs,0,2)],0))}
   for(const [list,layer] of [[TREES_N,0],[TREES_F,1]]){const tm=inst(trunk,std('#5a4636',.95),list.length,{cast:true,layer});const cm=inst(blob,new T.MeshStandardMaterial({roughness:.95}),list.length*2,{cast:true,layer});
     list.forEach((t,i)=>{const [x,y,z,s,kind]=t;const flat=kind===1,big=kind===2;const th=(flat?2.6:3.2)*s*(big?1.4:1);setI(tm,i,x,y,z,0,s*(big?1.8:1),th,s*(big?1.8:1));
       const r=2.6*s*(big?2:1);setI(cm,i*2,x,y+th+r*.4,z,rnd()*6,r*(flat?1.5:1),r*(flat?.5:1.05),r*(flat?1.5:1));setI(cm,i*2+1,x+rr(-1,1)*s,y+th+r*.85,z+rr(-1,1)*s,rnd()*6,r*.75,r*(flat?.4:.8),r*.75);
@@ -1899,7 +1966,7 @@ function updateNearby(){nearUse=null;const pr=$('#prompt');
   if(nearUse&&nearUse.k==='scooter')nearUse.key='Enter';
   if(RF){const s=RF.showNear();if(s)nearUse={k:'show',s,txt:'drive the '+GARAGE[s.i].name}}
   if(P.mode==='walk'){const v=nearParked();if(v)nearUse={k:'vehicle',v,key:'Enter',txt:'get back in · '+MODES[v.mode].label}}
-  else if(Math.abs(P.fs)<1.2&&G.phase==='play')nearUse={k:'exit',key:'Enter',txt:'get out and walk'};
+  else if(Math.abs(P.fs)<1.2&&!aloft()&&G.phase==='play')nearUse={k:'exit',key:'Enter',txt:'get out and walk'};
   {const st=marketStall();if(st)nearUse={k:'food',item:'dish',st,price:st.price,key:'E',txt:'buy '+st.name+' · ₹'+st.price}}
   {const bb=busToBoard();if(bb)nearUse={k:'bus',b:bb,key:'E',txt:'board the bus to '+bb.r.stops[(bb.next+1)%bb.r.stops.length].name+' · ₹'+bb.r.fare}}
   // the stall's counter reaches 4.5 m, further than talking (3.2 m): while someone there has a mission waiting, E talks to them
@@ -1935,19 +2002,19 @@ function buildMap(){mapC=mk(Math.round(VB*2*MS),Math.round(VB*2*MS));const g=map
   g.fillStyle=MAPCOL.block;for(const b of [...BLD,...SHEDS]){g.save();g.translate(X(b.cx),Y(b.cz));g.rotate(-b.ry);g.fillRect(-b.w/2*MS,-b.dp/2*MS,b.w*MS,b.dp*MS);g.restore()}
   g.fillStyle='#ff9f1c';for(const t of TEMPLES){g.beginPath();g.arc(X(t.x),Y(t.z),4,0,7);g.fill()}
   g.fillStyle='#e9e6df';g.beginPath();g.arc(X(HOUSE.x),Y(HOUSE.z),4,0,7);g.fill()}
-function drawMap(){const c=$('#map'),g=c.getContext('2d'),W2=c.width,k=1.6;g.setTransform(1,0,0,1,0,0);g.fillStyle=MAPCOL.far;g.fillRect(0,0,W2,W2);
-  g.save();g.translate(W2/2,W2/2);g.rotate(CAM.yaw-Math.PI);g.scale(k,k);if(regionC&&(Math.abs(P.x)>VB-260||Math.abs(P.z)>VB-260)){g.fillStyle=MAPCOL.land;g.fillRect(-400,-400,800,800)}g.drawImage(mapC,-(P.x+VB)*MS,-(P.z+VB)*MS);if(MAPR&&(Math.abs(P.x)>VB-260||Math.abs(P.z)>VB-260))drawRegionNear(g,P.x,P.z,260,x=>(x-P.x)*MS,z=>(z-P.z)*MS,MS);drawRoute(g,x=>(x-P.x)*MS,z=>(z-P.z)*MS,4/k);
-  const t=missionTarget();if(t){g.fillStyle='#ffb43a';g.beginPath();g.arc((t.x-P.x)*MS,(t.z-P.z)*MS,5/k*2,0,7);g.fill()}
-  {const f=fareTarget();if(f){g.fillStyle='#22d3c5';g.beginPath();g.arc((f.x-P.x)*MS,(f.z-P.z)*MS,5/k*2,0,7);g.fill()}}
-  {const c=copTarget();if(c){g.fillStyle=Math.floor(G.time*6)%2?'#ff3b3b':'#3b7bff';g.beginPath();g.arc((c.x-P.x)*MS,(c.z-P.z)*MS,5/k*2,0,7);g.fill()}}
-  g.fillStyle='#ff5d8f';for(const q of PAT){if(q.got)continue;const x=(q.x-P.x)*MS,y=(q.z-P.z)*MS,u=4.5/k;g.beginPath();g.moveTo(x,y-u*1.5);g.lineTo(x+u,y);g.lineTo(x,y+u*1.5);g.lineTo(x-u,y);g.fill()}
-  g.fillStyle='#4fa3ff';for(const st of BUSR.stops){g.fillRect((st.x-P.x)*MS-4/k,(st.z-P.z)*MS-4/k,8/k,8/k)}g.fillStyle='#8fc8ff';for(const b of BUSR.buses){g.beginPath();g.arc((b.x-P.x)*MS,(b.z-P.z)*MS,4.5/k,0,7);g.fill()}
-  for(const tr of METRO.trains){if(!tr.cars[1].visible)continue;const q=tr.cars[1].position;g.fillStyle=METRO_COL[tr.ln.c];g.fillRect((q.x-P.x)*MS-5/k,(q.z-P.z)*MS-5/k,10/k,10/k)}
-  for(const v of PARKED){g.fillStyle='#9fd3ff';g.fillRect((v.x-P.x)*MS-3/k,(v.z-P.z)*MS-3/k,6/k,6/k)}
-  if(WP.on){let mx=(WP.x-P.x)*MS,mz=(WP.z-P.z)*MS;const R=(W2/2-14)/k,L=Math.hypot(mx,mz);if(L>R){mx*=R/L;mz*=R/L}
-    g.save();g.translate(mx,mz);g.rotate(-(CAM.yaw-Math.PI));drawPin(g,0,0,1/k*1.1);g.restore()}
-  g.rotate(Math.atan2(Math.cos(P.h),Math.sin(P.h)));g.fillStyle='#ff9f1c';g.strokeStyle='#1b1205';g.lineWidth=2/k;g.beginPath();g.moveTo(12/k*1.4,0);g.lineTo(-8/k,7/k);g.lineTo(-4/k,0);g.lineTo(-8/k,-7/k);g.closePath();g.fill();g.stroke();g.restore();
-  const a=CAM.yaw-Math.PI,nx=W2/2+Math.sin(a)*(W2/2-16),ny=W2/2-Math.cos(a)*(W2/2-16);g.fillStyle='rgba(11,13,17,.8)';g.beginPath();g.arc(nx,ny,13,0,7);g.fill();g.fillStyle='#f6efe3';g.font='600 15px IBM Plex Mono, monospace';g.textAlign='center';g.textBaseline='middle';g.fillText('N',nx,ny+1)}
+function drawMap(){const c=$('#map'),g=c.getContext('2d'),W2=c.width,k=1.6,px=rfX(P.x,P.z),mx=(x,z)=>(rfX(x,z)-px)*MS,head=a=>Math.atan2(Math.sin(a)+(rfBend(P.x,P.z+5)-rfBend(P.x,P.z-5))/10*Math.cos(a),Math.cos(a));g.setTransform(1,0,0,1,0,0);g.fillStyle=MAPCOL.far;g.fillRect(0,0,W2,W2);
+  g.save();g.translate(W2/2,W2/2);g.rotate(head(CAM.yaw)-Math.PI);g.scale(k,k);if(regionC&&(Math.abs(P.x)>VB-260||Math.abs(P.z)>VB-260)){g.fillStyle=MAPCOL.land;g.fillRect(-400,-400,800,800)}g.drawImage(mapC,-(P.x+VB)*MS,-(P.z+VB)*MS);if(MAPR&&(Math.abs(P.x)>VB-260||Math.abs(P.z)>VB-260))drawRegionNear(g,P.x,P.z,260,x=>(x-px)*MS,z=>(z-P.z)*MS,MS);drawRoute(g,mx,z=>(z-P.z)*MS,4/k);
+  const t=missionTarget();if(t){g.fillStyle='#ffb43a';g.beginPath();g.arc(mx(t.x,t.z),(t.z-P.z)*MS,5/k*2,0,7);g.fill()}
+  {const f=fareTarget();if(f){g.fillStyle='#22d3c5';g.beginPath();g.arc(mx(f.x,f.z),(f.z-P.z)*MS,5/k*2,0,7);g.fill()}}
+  {const c=copTarget();if(c){g.fillStyle=Math.floor(G.time*6)%2?'#ff3b3b':'#3b7bff';g.beginPath();g.arc(mx(c.x,c.z),(c.z-P.z)*MS,5/k*2,0,7);g.fill()}}
+  g.fillStyle='#ff5d8f';for(const q of PAT){if(q.got)continue;const x=mx(q.x,q.z),y=(q.z-P.z)*MS,u=4.5/k;g.beginPath();g.moveTo(x,y-u*1.5);g.lineTo(x+u,y);g.lineTo(x,y+u*1.5);g.lineTo(x-u,y);g.fill()}
+  g.fillStyle='#4fa3ff';for(const st of BUSR.stops){g.fillRect(mx(st.x,st.z)-4/k,(st.z-P.z)*MS-4/k,8/k,8/k)}g.fillStyle='#8fc8ff';for(const b of BUSR.buses){g.beginPath();g.arc(mx(b.x,b.z),(b.z-P.z)*MS,4.5/k,0,7);g.fill()}
+  for(const tr of METRO.trains){if(!tr.cars[1].visible)continue;const q=tr.cars[1].position;g.fillStyle=METRO_COL[tr.ln.c];g.fillRect(mx(q.x,q.z)-5/k,(q.z-P.z)*MS-5/k,10/k,10/k)}
+  for(const v of PARKED){g.fillStyle='#9fd3ff';g.fillRect(mx(v.x,v.z)-3/k,(v.z-P.z)*MS-3/k,6/k,6/k)}
+  if(WP.on){let wx=mx(WP.x,WP.z),wz=(WP.z-P.z)*MS;const R=(W2/2-14)/k,L=Math.hypot(wx,wz);if(L>R){wx*=R/L;wz*=R/L}
+    g.save();g.translate(wx,wz);g.rotate(-(head(CAM.yaw)-Math.PI));drawPin(g,0,0,1/k*1.1);g.restore()}
+  g.rotate(Math.atan2(Math.cos(head(P.h)),Math.sin(head(P.h))));g.fillStyle='#ff9f1c';g.strokeStyle='#1b1205';g.lineWidth=2/k;g.beginPath();g.moveTo(12/k*1.4,0);g.lineTo(-8/k,7/k);g.lineTo(-4/k,0);g.lineTo(-8/k,-7/k);g.closePath();g.fill();g.stroke();g.restore();
+  const a=head(CAM.yaw)-Math.PI,nx=W2/2+Math.sin(a)*(W2/2-16),ny=W2/2-Math.cos(a)*(W2/2-16);g.fillStyle='rgba(11,13,17,.8)';g.beginPath();g.arc(nx,ny,13,0,7);g.fill();g.fillStyle='#f6efe3';g.font='600 15px IBM Plex Mono, monospace';g.textAlign='center';g.textBaseline='middle';g.fillText('N',nx,ny+1)}
 
 // ---------- location names ----------
 function locate(){const x=P.x,z=P.z;
@@ -2006,9 +2073,9 @@ function startJunction(tr){const x=tr.nx,d1=Math.min(x.d0,x.room-1),p0=along(tr.
   tr.tx={t:0,b:[p0[0],p0[1],p0[0]+Math.sin(h0)*k,p0[1]+Math.cos(h0)*k,p1[0]-Math.sin(h1)*k,p1[1]-Math.cos(h1)*k,p1[0],p1[1]],x,s1,vt:x.vt}}
 function bez(b,t,out){const u=1-t,c0=u*u*u,c1=3*u*u*t,c2=3*u*t*t,c3=t*t*t,d0=3*u*u,d1=6*u*t,d2=3*t*t,r=out||[0,0,0,0];
   r[0]=c0*b[0]+c1*b[2]+c2*b[4]+c3*b[6];r[1]=c0*b[1]+c1*b[3]+c2*b[5]+c3*b[7];r[2]=d0*(b[2]-b[0])+d1*(b[4]-b[2])+d2*(b[6]-b[4]);r[3]=d0*(b[3]-b[1])+d1*(b[5]-b[3])+d2*(b[7]-b[5]);return r}
-const TRW={truck:1.2,car:.92,auto:.72,scoot:.42,bus:1.68},PDIM={car:[2.05,.92],auto:[1.3,.7],scooter:[.92,.36],bike:[1.0,.38],cycle:[.85,.3],walk:[.28,.28]};
+const TRW={truck:1.2,car:.92,auto:.72,scoot:.42,bus:1.68},PDIM={car:[2.05,.92],auto:[1.3,.7],scooter:[.92,.36],bike:[1.0,.38],cycle:[.85,.3],walk:[.28,.28],heli:[2.4,1.1]};
 // box-vs-box test: the player is three circles along its length, each pushed out of the vehicle's box along the shallowest side
-function hitVehicle(x,z,fx,fz,hw,hl,tv){const [pl,pw]=PDIM[P.mode]||[1,.5],pfx=Math.sin(P.h),pfz=Math.cos(P.h),k=Math.max(0,pl-pw);let pushed=false;
+function hitVehicle(x,z,fx,fz,hw,hl,tv){if(aloft())return false;const [pl,pw]=PDIM[P.mode]||[1,.5],pfx=Math.sin(P.h),pfz=Math.cos(P.h),k=Math.max(0,pl-pw);let pushed=false;
   for(const o of [-k,0,k]){const cx=P.x+pfx*o,cz=P.z+pfz*o,dx=cx-x,dz=cz-z,lv=dx*fx+dz*fz,lu=dx*fz-dz*fx,pu=hw+pw-Math.abs(lu),pv=hl+pw-Math.abs(lv);
     if(pu<=0||pv<=0)continue;let mx,mz;if(pu<pv){const s=Math.sign(lu)||1;mx=fz*s*pu;mz=-fx*s*pu}else{const s=Math.sign(lv)||1;mx=fx*s*pv;mz=fz*s*pv}
     P.x+=mx;P.z+=mz;const L=Math.hypot(mx,mz)||1,nx=mx/L,nz=mz/L,vn=P.vx*nx+P.vz*nz;if(vn<0){P.vx-=nx*vn*1.3;P.vz-=nz*vn*1.3}pushed=true}
@@ -2207,10 +2274,12 @@ function buildTeaStall(){let best=null;for(const r of MAPV.roads){if(r[1]!=='tru
   if(HERO_PROPS&&HERO_PROPS.Chair)for(const u of [-1.2,0,1.2]){const q=LW(x,z,ry,u,3.4),f=ry;addSeat(q[0],q[1],f);const st=SEATS[SEATS.length-1],c=HERO_PROPS.Chair.clone(true);
     c.position.set(st.x,0,st.z);c.rotation.y=f;scene.add(c);orientedCol(q[0],q[1],.2,.2,f,.9)}}
 function buildPoles(){const wires=[];
+  const hw=MAPR?roadSegs(MAPR.roads,2).filter(g=>Math.abs(g[0])<1500&&Math.abs(g[1])<1500):[];
   for(const r of MAPV.roads){if(!['res','liv','unc','ter','ser'].includes(r[1]))continue;const w=r[0],p=r.slice(2);let acc=rr(0,30),prev=null;
     for(let i=0;i<p.length-2;i+=2){const dx=p[i+2]-p[i],dz=p[i+3]-p[i+1],L=Math.hypot(dx,dz);if(L<.1)continue;const nx=-dz/L,nz=dx/L;
       for(let t=acc;t<L;t+=34){const spot=poleSpot(p[i]+dx*t/L,p[i+1]+dz*t/L,nx,nz,w);if(!spot)continue;
-        const x=spot[0],z=spot[1];if(probe(x,z,50,0).ground>.5||inPond(x,z))continue;LAMPS.push({x,z,ax:-nx*1.6,az:-nz*1.6});
+        const at=[{x:spot[0],z:spot[1]}];treesOffRoads(at,hw,'x','z',1);if(at.length&&(at[0].x!==spot[0]||at[0].z!==spot[1]))treesOffRoads(at,[...hw,...roadSegs(MAPV.roads,2)],'x','z',1);if(!at.length)continue;   /* a side-road pole that lands on a highway moves to a kerb clear of both roads */
+        const x=at[0].x,z=at[0].z;if(probe(x,z,50,0).ground>.5||inPond(x,z))continue;LAMPS.push({x,z,ax:-nx*1.6,az:-nz*1.6});
         // three conductors on the cross-arm insulators, sagging a little between poles
         if(prev&&Math.hypot(prev[0]-x,prev[1]-z)<60){for(const k of [-.6,0,.6]){const a0=[prev[0]+prev[2]*k,prev[1]+prev[3]*k],a1=[x-nx*k,z-nz*k];
           let q=[a0[0],8.56,a0[1]];for(let s=1;s<=4;s++){const f=s/4,y=8.56-Math.sin(f*Math.PI)*.45,n=[a0[0]+(a1[0]-a0[0])*f,y,a0[1]+(a1[1]-a0[1])*f];wires.push(...q,...n);q=n}}}
@@ -2632,7 +2701,17 @@ function buildPlayer(){
    const crank=new T.Group();crank.position.copy(BB);const cb=new Builder();cb.add('c',new T.BoxGeometry(.03,.34,.03),'#bfc3c7');cb.add('c',new T.BoxGeometry(.1,.02,.06),'#222',M4(.06,.17,0));cb.add('c',new T.BoxGeometry(.1,.02,.06),'#222',M4(-.06,-.17,0));
    crank.add(cb.mesh('c',VCM));g.add(crank);models.cycleCrank=crank;
    models.cycle=g}
-  for(const k of ['car','auto','scooter','bike','cycle'])body.add(models[k]);
+  {const g=new T.Group(),M=c=>new T.MeshStandardMaterial({color:C(c),roughness:.45,metalness:.3}),red=M('#c62f2f'),white=M('#efefea'),dark=M('#26282c'),glass=M('#7fb4d6');
+    const add=(geo,m,x,y,z,par)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;(par||g).add(o);return o},box=(w,h2,d)=>new T.BoxGeometry(w,h2,d),ball=(x,y,z,sx,sy,sz,m)=>add(new T.SphereGeometry(1,20,14),m,x,y,z).scale.set(sx,sy,sz);
+    ball(0,1.55,.2,1.05,1,2,red);ball(0,1.72,1.25,.86,.72,1.05,glass);add(box(2.12,.16,2.6),white,0,1.4,0);
+    add(box(.32,.32,3.6),red,0,1.75,-3);add(box(.1,1.2,.6),white,0,2.25,-4.6);add(box(1.6,.08,.4),white,0,1.75,-4);
+    for(const s of [-1,1]){add(box(.12,.12,3.2),dark,s*.95,.08,.2);for(const z of [-.6,1])add(box(.1,.7,.1),dark,s*.8,.42,z).rotation.z=s*.35}
+    add(new T.CylinderGeometry(.12,.16,.55,10),dark,0,2.7,0);
+    const rotor=new T.Group();rotor.position.set(0,3,0);for(const a of [0,Math.PI/2])add(box(9,.05,.28),dark,0,0,0,rotor).rotation.y=a;g.add(rotor);
+    const tail=new T.Group();tail.position.set(.24,2.1,-4.65);for(const a of [0,Math.PI/2])add(box(.04,1.5,.14),dark,0,0,0,tail).rotation.x=a;g.add(tail);
+    g.userData={rotor,tail,spin:0};models.heli=g}
+  for(const k of ['car','auto','scooter','bike','cycle','heli'])body.add(models[k]);
+  models.heli.visible=false;
   // the hero's own bicycle and motorbike replace the drawn ones when hero_props.glb has loaded (the rider clips are fitted to them)
   if(hasClipFile('Bicycle_Ride')){const hc=heroVehicle(models.cycle,'Bicycle',.35);if(hc){wheels.cycle=hc.W2;if(hc.crank)models.cycleCrank=hc.crank}}
   if(hasClipFile('Motorbike_Ride')){const hb=heroVehicle(models.bike,'Motorbike',.3);if(hb)wheels.bike=hb.W2}
@@ -2676,6 +2755,7 @@ const MODES={car:{label:'Car',max:46,accel:12,brake:26,rev:9,grip:7.5,turn:1.75,
   scooter:{label:'Scooter',max:23,accel:6.5,brake:16,rev:2,grip:9,turn:2.5,cam:[5.4,1.1],step:.55,slope:.4},
   bike:{label:'Bike',max:36,accel:14,brake:22,rev:3,grip:9,turn:2.3,cam:[5.8,1.2],step:.6,slope:.45},
   cycle:{label:'Cycle',max:10.5,accel:3.4,brake:9,rev:1.5,grip:11,turn:2.6,cam:[4.8,1.0],step:.55,slope:.4},
+  heli:{label:'Helicopter',max:45,cam:[17,3.5],step:.6,slope:.4},
   walk:{label:'Walk',max:6.0,cam:[4.1,.55],step:.6,slope:1.3}};
 const P={mode:'car',x:-141,y:W.CITY_Y,z:110,h:0,vx:0,vz:0,vy:0,fs:0,onGround:true,steer:0,lean:0,pitch:0,ph:0,state:'ok',stT:0,safe:{x:-141,y:W.CITY_Y,z:110,h:0},safeT:0,step:0};
 const DRV={l:0,r:0,u:0,v:0,g:0,b:0};   /* on-screen steering and gas buttons */
@@ -2758,6 +2838,7 @@ function updateAudio(dt){if(!AU.ctx)return;const t=AU.ctx.currentTime,spd=Math.a
   else if(P.state==='ok'&&(m==='car'||m==='bike'||m==='auto')){const gears=m==='car'?[0,8,16,24,32,40,99]:m==='auto'?[0,4.5,9,13,99]:[0,7,14,21,28,99];let gi=1;while(spd>gears[gi])gi++;const r=(spd-gears[gi-1])/(gears[gi]-gears[gi-1]);
     if(m==='auto'){f=(26+r*30+gi*3)*(1+.08*Math.sin(t*38));gain=.06+.06*thr;cut=320+r*520+thr*420}
     else if(m==='car'){f=36+r*52+gi*4;gain=.05+.06*thr;cut=420+r*800+thr*600}else{f=52+r*95+gi*5;gain=.045+.065*thr;cut=700+r*1300+thr*700}}
+  if(m==='heli'){f=48+6*Math.sin(t*70);gain=P.onGround?.03:.09;cut=420+180*Math.sin(t*70)}
   if(G.phase!=='play')gain=0;
   AU.eng.o1.frequency.setTargetAtTime(f,t,.06);AU.eng.o2.frequency.setTargetAtTime(f*.5,t,.06);AU.eng.lp.frequency.setTargetAtTime(cut,t,.08);AU.eng.g.gain.setTargetAtTime(gain,t,.1);
   const sp=Math.hypot(P.vx,P.vz);AU.wind.g.gain.setTargetAtTime(G.phase==='play'?Math.min(.16,sp*sp*.00009):0,t,.2);AU.wind.fl.frequency.setTargetAtTime(400+sp*25,t,.2);
@@ -2765,11 +2846,12 @@ function updateAudio(dt){if(!AU.ctx)return;const t=AU.ctx.currentTime,spd=Math.a
   G.hornT-=dt;if(G.hornT<0){G.hornT=rr(2.5,9);const f0=rr(380,700),v=rr(.012,.03);tone('square',f0,t,.18,v,null,900);if(rnd()<.6)tone('square',f0*1.25,t+.22,.16,v,null,900)}}
 
 // ================= PLAYER =================
-function setMode(m,quiet){if(!MODES[m]||METRO.ride||BUSR.riding)return;if(modeHook(m,quiet))return;P.mode=m;kitRide(m);for(const k of ['car','auto','scooter','bike','cycle'])models[k].visible=k===m;
-  {const nb=typeof HMP!=='undefined'&&HMP&&!P.act&&(m==='walk'||!!RIDE_MP[m]);models.human.root.visible=m!=='car'&&!nb;HMP&&(HMP.root.visible=nb)}   /* no one-frame flash of the old body when the mode changes */headSpot.visible=m!=='walk'&&m!=='cycle';headSpot.position.set(0,m==='auto'?.9:1,m==='auto'?1.2:m==='scooter'?.7:1.5);
+function setMode(m,quiet){if(!MODES[m]||METRO.ride||BUSR.riding)return;if(modeHook(m,quiet))return;
+  if(P.mode==='heli'&&m!=='heli'&&!P.onGround&&!quiet){toast('Land first: hold Shift');return}P.mode=m;kitRide(m);for(const k of ['car','auto','scooter','bike','cycle','heli'])models[k].visible=k===m;
+  {const nb=typeof HMP!=='undefined'&&HMP&&!P.act&&(m==='walk'||!!RIDE_MP[m]);models.human.root.visible=m!=='car'&&m!=='heli'&&!nb;HMP&&(HMP.root.visible=nb)}   /* no one-frame flash of the old body when the mode changes */headSpot.visible=m!=='walk'&&m!=='cycle';headSpot.position.set(0,m==='auto'?.9:1,m==='auto'?1.2:m==='scooter'?.7:1.5);
   const mx2=MODES[m].max;const sp=Math.hypot(P.vx,P.vz);if(sp>mx2){P.vx*=mx2/sp;P.vz*=mx2/sp}
   document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
-  if(!quiet)toast(MODES[m].label+(m==='scooter'?' · Activa-style, the official vehicle of Ahmedabad':m==='auto'?' · Ahmedabad CNG rickshaw. H to honk, obviously':m==='walk'?' · Shift to run, Space to jump':m==='cycle'?' · H rings the bell':''))}
+  if(!quiet)toast(MODES[m].label+(m==='scooter'?' · Activa-style, the official vehicle of Ahmedabad':m==='auto'?' · Ahmedabad CNG rickshaw. H to honk, obviously':m==='walk'?' · Shift to run, Space to jump':m==='heli'?' · Space up, Shift down':m==='cycle'?' · H rings the bell':''))}
 function resetToSafe(){P.x=P.safe.x;P.y=P.safe.y+.2;P.z=P.safe.z;P.h=P.safe.h;P.vx=P.vz=P.vy=0;P.fs=0;P.state='ok';player.visible=true;body.position.y=0;CAM.yaw=P.h}
 function updatePlayer(dt){
   const m=MODES[P.mode];
@@ -2782,6 +2864,7 @@ function updatePlayer(dt){
   const rev=P.mode!=='walk'&&TOUCH.jump&&document.body.classList.contains('drvBtns')&&P.fs<1.5;if(rev)iy=-1;   /* buttons layout: brake, and once stopped it reverses */
   const hb=keys.Space||TOUCH.jump&&!rev||DRV.b&&P.mode!=='walk';
   P.slip=0;
+  if(P.mode==='heli'){jumpPressed=false;flyHeli(dt,ix,iy,hb,keys.ShiftLeft||keys.ShiftRight);return}
   if(P.mode!=='walk'){
     const fx=Math.sin(P.h),fz=Math.cos(P.h),lx=Math.cos(P.h),lz=-Math.sin(P.h);
     let fs=P.vx*fx+P.vz*fz,ls=P.vx*lx+P.vz*lz;
@@ -2850,6 +2933,28 @@ function updatePlayer(dt){
   else if(P.mode==='cycle'){P.ph+=P.fs*dt*2.1;models.cycleCrank.rotation.x=P.ph;poseRide(H,.96,-.24,.32,P.ph);rideHands(H,'cycle')}
 }
 const run2=s=>s>5?.1:.06;
+const aloft=()=>P.mode==='heli'&&!P.onGround;
+/* helicopter: Space or W takes off, Space climbs, Shift descends, X lands by itself, W/S fly, A/D turn. With no climb or descend
+   key it hovers. Rooftops count as ground, so it can land on them. */
+function flyHeli(dt,ix,iy,up,down){const R=models.heli.userData,m=MODES.heli;
+  const g0=probe(P.x,P.z,P.y,m.step).ground,floor=g0>-Infinity?g0:0,high=P.y-floor;
+  if(keys.KeyX&&!R.x&&!P.onGround){R.land=!R.land;toast(R.land?'Auto landing':'Auto landing off')}R.x=keys.KeyX;
+  if(P.onGround){R.land=false;if(iy>0&&!R.lift){R.lift=true;toast('Taking off')}}
+  if(up||down||R.land||high>22)R.lift=false;
+  if(up||down)R.land=false;
+  if(!P.onGround)P.h-=ix*1.3*dt;
+  const want=P.onGround||R.land?0:iy>0?iy*m.max:iy*12;P.fs=lerp(P.fs,want,damp(want?.7:1.4,dt));P.vx=Math.sin(P.h)*P.fs;P.vz=Math.cos(P.h)*P.fs;
+  const nx=P.x+P.vx*dt,nz=P.z+P.vz*dt;
+  if(!probe(nx,nz,P.y,m.step).blocked){P.x=nx;P.z=nz}else{P.fs=0;P.vx=P.vz=0}   /* a wall or the edge of the map: stop, climb to get over */
+  const soft=clamp(high*.7,1.5,12);   /* slower the nearer the ground, so every touchdown is gentle */
+  P.vy=lerp(P.vy,up||R.lift?14:down||R.land?-soft:0,damp(3,dt));
+  const g=probe(P.x,P.z,P.y,m.step).ground,gr=g>-Infinity?g:0;P.y=Math.min(400,P.y+P.vy*dt);
+  if(P.y<=gr){P.y=gr;P.vy=Math.max(0,P.vy)}P.onGround=P.y-gr<.05&&P.vy<=.01;
+  if(P.onGround){P.fs=0;P.vx=P.vz=0;if(inPond(P.x,P.z))splash();else P.safe={x:P.x,y:P.y,z:P.z,h:P.h}}
+  const el=$('#heliAlt');if(el)el.textContent=Math.round(Math.max(0,P.y-gr))+' m';
+  player.position.set(P.x,P.y,P.z);player.rotation.y=P.h;models.human.root.visible=false;if(HMP)HMP.root.visible=false;
+  P.pitch=lerp(P.pitch,P.onGround?0:P.fs/m.max*.22,damp(3,dt));P.lean=lerp(P.lean,P.onGround?0:ix*.2*clamp(P.fs/20,0,1),damp(3,dt));body.rotation.x=P.pitch;body.rotation.z=P.lean;
+  R.spin=lerp(R.spin,P.onGround&&!up&&!R.lift?6:28,damp(1.2,dt));R.rotor.rotation.y+=R.spin*dt;R.tail.rotation.x+=R.spin*1.6*dt}
 function crash(d){if(d>8)ST.bumps++;if(FARE.state==='ride'&&d>5)FARE.bumps++;CAM.shake=Math.min(1.4,d*.06);thud(Math.min(1,d/20));if(d>14)toast(pick(['Oof. Someone\'s compound wall.','Careful, the whole society heard that.']))}
 function thud(v){if(!AU.ctx)return;const t=AU.ctx.currentTime;tone('sine',70,t,.35,.25*v);noiseHit(t,.25,1200,100,.25*v)}
 function splash(){ST.splash++;P.state='splash';P.stT=1.8;for(let i=0;i<220;i++){const a=rnd()*6.283,r=rnd()*4;splashP.emit(P.x,.2,P.z,Math.cos(a)*r,rr(4,11),Math.sin(a)*r,.55,.62,.68,rr(.8,1.6),14)}
@@ -2877,6 +2982,7 @@ function updateCamera(dt){
   else if(sp>.5&&G.time-CAM.lastMouse>1.4)CAM.yaw=angLerp(CAM.yaw,P.h,damp(1.1,dt));
   let d=m.cam[0]*CAM.zoom,hx=m.cam[1],pitch=CAM.pitch;
   const des=_CD;
+  if(P.mode==='heli')pitch+=.12+.3*clamp(P.y/150,0,1);   /* from the air, look down on the city and the river */
   if(CAM.mode===1){d*=1.9;hx*=2.4}
   if(CAM.mode===2){const fy=CAM.yaw;const eye=P.mode==='car'?1.25:P.mode==='walk'?1.62:1.7;
     des.set(P.x+Math.sin(P.h)*(P.mode==='car'?.2:.1),P.y+eye,P.z+Math.cos(P.h)*(P.mode==='car'?.2:.1));CAM.pos.copy(des);
@@ -2926,7 +3032,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(G.sce
   {const modal=bmOpen?'map':G.garageOpen?'garage':'';if(modal&&!(e.code==='Escape'||e.code==='KeyM'||(modal==='map'&&e.code==='Tab')||(modal==='garage'&&e.code==='KeyG'))){if(e.code==='Tab')e.preventDefault();return}}
   if(e.code==='KeyP')photoMode(true);
   if(e.code==='Space')jumpPressed=true;
-  const map={Digit1:'car',Digit2:'bike',Digit3:'cycle',Digit4:'walk',Digit5:'auto',Digit6:'scooter'};if(map[e.code]&&!BOAT.on&&!BUSR.riding)setMode(map[e.code]);
+  const map={Digit1:'car',Digit2:'bike',Digit3:'cycle',Digit4:'walk',Digit5:'auto',Digit6:'scooter',Digit7:'heli'};if(map[e.code]&&!BOAT.on&&!BUSR.riding)setMode(map[e.code]);
   if(e.code==='KeyC')cycleCam();if(e.code==='KeyG')toggleGarage();if(e.code==='KeyE')useNearby();if(e.code==='KeyJ')fightMove(false);if(e.code==='KeyK')fightMove(true);if((e.code==='Enter'||e.code==='NumpadEnter')&&!e.repeat)enterExit();if(e.code==='Tab'){e.preventDefault();openBigMap()}if(e.code==='Escape'){if(bmOpen)openBigMap(false);else if(G.garageOpen)toggleGarage(false);else pausePanel(true)}if(e.code==='KeyT')nextTime();if(e.code==='KeyH')horn();if(e.code==='KeyM')toggleSound();if(e.code==='KeyR'){resetToSafe();toast('Back on solid ground')}
   if(e.code==='KeyL'){G.lapse=!G.lapse;toast(G.lapse?'Timelapse on: one hour every four seconds':'Timelapse off')}
   if(e.code==='KeyF'){G.fpsOn=!G.fpsOn;$('#fps').hidden=!G.fpsOn}
@@ -3112,9 +3218,10 @@ function buyFood(n){if((G.money||0)<n.price){toast('Not enough rupees · earn so
 const HINTS={walk:'<b>WASD</b> walk · <b>Shift</b> run · <b>Space</b> jump · <b>E</b> use · <b>J/K</b> punch/kick · <b>1–6</b> ride · <b>Tab</b> map · <b>Esc</b> menu',
   cycle:'<b>W/S</b> pedal · <b>A/D</b> steer · <b>Space</b> brake · <b>Enter</b> get off · <b>1–6</b> switch · <b>Tab</b> map · <b>Esc</b> menu',
   drive:'<b>W/S</b> drive · <b>A/D</b> steer · <b>Space</b> brake · <b>H</b> horn · <b>Enter</b> get out · <b>1–6</b> switch · <b>Tab</b> map · <b>Esc</b> menu',
+  heli:'Height <b id="heliAlt">0 m</b> · <b>W/S</b> fly · <b>A/D</b> turn · <b>Space/Shift</b> up, down · <b>X</b> land',
   boat:'<b>W/S</b> row · <b>A/D</b> turn · <b>E</b> go ashore · <b>Esc</b> menu',
   map:'Drag to move · scroll to zoom · click to drop a marker · pick a place below to travel there · <b>Esc</b> close',none:''};
-function updateHint(){const busy=!$('#job').hidden||!$('#navBox').hidden||!$('#busInfo').hidden;const st=bmOpen?'map':busy||G.paused?'none':BOAT.on?'boat':P.mode==='walk'?'walk':P.mode==='cycle'?'cycle':'drive';
+function updateHint(){const busy=!$('#job').hidden||!$('#navBox').hidden||!$('#busInfo').hidden;const st=bmOpen?'map':busy||G.paused?'none':BOAT.on?'boat':P.mode==='walk'?'walk':P.mode==='cycle'?'cycle':P.mode==='heli'?'heli':'drive';
   if(G.hintSt!==st){G.hintSt=st;$('#hint').innerHTML=HINTS[st]}}
 const PRESETS=[7.4,12,17.78,20.6];
 function nextTime(){const h=((G.hourT%24)+24)%24;let nx=PRESETS.find(p=>p>h+.05);let target=nx===undefined?PRESETS[0]+24:nx;G.hourT=G.hourT+(target-h);
@@ -3253,7 +3360,7 @@ $('#fsBtn').onclick=()=>goFullscreen();$('#bFs').onclick=()=>goFullscreen(!isFul
 /* portrait choice expires after 5 s: the button goes and the game waits in landscape (browsers allow rotating only after a tap, so the player turns the phone) */
 let rotN=5,rotT=null;if(IS_PHONE&&matchMedia('(orientation:portrait)').matches){const rb=$('#rotOk'),rl=()=>rb.textContent='Play in portrait anyway ('+rotN+')';rl();rotT=setInterval(()=>{if(--rotN>0)return rl();clearInterval(rotT);rb.remove()},1000)}
 function start(){if(G.phase==='play')return;initAudio();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();if(IS_PHONE&&CAN_FS)goFullscreen();if(IS_PHONE&&quality==='high')setQuality('low');
-  G.phase='play';{const fd=$('#tourFade');if(fd)fd.remove()}$('#title').classList.add('gone');setTimeout(()=>$('#title').hidden=true,1000);$('#hud').hidden=false;if(isTouch)$('#touch').hidden=false;
+  rfSlice(scene);G.phase='play';{const fd=$('#tourFade');if(fd)fd.remove()}$('#title').classList.add('gone');setTimeout(()=>$('#title').hidden=true,1000);$('#hud').hidden=false;if(isTouch)$('#touch').hidden=false;
   setMode(startMode,true);if(startCar)selectCar(startCar,false);CAM.yaw=P.h;G.swoop=2.2;G.fpsN=0;G.fpsT=0;canvas.focus();
   setTimeout(()=>$('#help').classList.add('fade'),14000);esStart();storyBegin();ST.t0=performance.now()}
 function greet(){const h=((G.hourT%24)+24)%24;const g=h<11.5?['Good morning','સુપ્રભાત']:h<16?['Good afternoon','શુભ બપોર']:h<19.5?['Good evening','શુભ સાંજ']:['Night in the gam','શુભ રાત્રિ'];reveal('Singarva · સિંગરવા',g[0],g[1]);
@@ -3302,7 +3409,7 @@ function frame(now){requestAnimationFrame(frame);if(FPS_CAP&&now-last<FT_TARGET*
   sun.target.position.set(P.x,P.y,P.z);sun.position.copy(sun.target.position).addScaledVector(sunDir,350);
   GU.uTime.value=G.time;
   if(G.photo)CAM.lastMouse=G.time;
-  renderer.shadowMap.needsUpdate=true;composer.render(dt);if(G.snap){G.snap=false;savePhoto()}
+  renderer.shadowMap.needsUpdate=true;rfRender(dt);if(G.snap){G.snap=false;savePhoto()}
   // frame-time meter (F): frames per second, total frame time, our own CPU time, and what the GPU was asked to draw
   {const ft=(now-(G.fpsLast||now));G.fpsLast=now;const cpu=performance.now()-cpu0;G.ftA=lerp(G.ftA||16,ft,.05);G.cpuA=lerp(G.cpuA||5,cpu,.05);G.fpsT2=(G.fpsT2||0)-dt;
     if(G.fpsOn&&G.fpsT2<0){G.fpsT2=.25;const f=1000/Math.max(1,G.ftA),ri=renderer.info.render,cl=f>=50?'':f>=30?'mid':'bad';
@@ -3364,6 +3471,7 @@ const rwater=new T.Water(new T.PlaneGeometry(W.RIVER*2+6,ZLEN+800),{textureWidth
 rwater.rotation.x=-Math.PI/2; rwater.material.uniforms.size.value=14;  // was 6 - larger ripples read at river scale scene.add(rwater);
 // the river is one plane kilometres long, so it always passed the view test: only reflect when its stretch near the camera is in view
 const _rwF=new T.Frustum(),_rwM=new T.Matrix4(),_rwB=new T.Box3();
+rwater.material.vertexShader=rwater.material.vertexShader.replace(/\}\s*$/,'vec4 bw=modelMatrix*vec4(position,1.0); bw.x+=rfBend(bw.xz); gl_Position=projectionMatrix*viewMatrix*bw; worldPosition=bw; mirrorCoord=textureMatrix*bw; }');
 throttleMirror(rwater,c=>{if(Math.abs(c.position.x-RFX)-W.RIVER>700)return false;_rwF.setFromProjectionMatrix(_rwM.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));
   _rwB.min.set(RFX-W.RIVER-4,RFY-1,c.position.z-900);_rwB.max.set(RFX+W.RIVER+4,RFY+1.5,c.position.z+900);return _rwF.intersectsBox(_rwB)});
 rwater.material.uniforms.waterAmb={value:1};
@@ -3586,6 +3694,7 @@ function buildCity(){if(MAPDATA){buildCityData();return}
 
 function blobGeo(){let g=new T.IcosahedronGeometry(1,IS_PHONE?0:1);g.deleteAttribute('normal');g.deleteAttribute('uv');g=T.BufferGeometryUtils.mergeVertices(g);
   const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);const n=1+.16*Math.sin(x*3.1+y*2.3)+.12*Math.sin(z*4.2-x*1.7)+.1*Math.sin(y*5.3+z*2.9);p.setXYZ(i,x*n,y*n*.82,z*n)}g.computeVertexNormals();return g}
+let drawTrees;
 function buildTrees(){
   const bridgeNear=(z,m)=>BRIDGES.some(b=>Math.abs(z-b.z)<b.w/2+m);
   const streetNear=z=>streetsZ.some(st=>Math.abs(z-st.z)<st.w/2+1.5);
@@ -3607,6 +3716,10 @@ function buildTrees(){
   else for(let i=0;i<40;i++){const Z=ZONES.flower,e=rnd()<.5;TREES_N.push([e?rr(Z.x0,Z.x1):(rnd()<.5?Z.x0+3:Z.x1-3),W.CITY_Y,e?(rnd()<.5?Z.z0+3:Z.z1-3):rr(Z.z0,Z.z1),rr(.9,1.3)])}
   const trunk=new T.CylinderGeometry(.16,.26,1,6).translate(0,.5,0),blob=blobGeo();
   const GREENS=['#3f5d26','#4b6b2c','#56742f','#3a5522','#62803a','#4d6a35'].map(C);
+  drawTrees=()=>{
+  {const segs=[];for(const r of navRoads)for(let k=2;k<r.length-2;k+=2)segs.push([r[k]-RFX,r[k+1]-RFZ,r[k+2]-RFX,r[k+3]-RFZ,r[0]]);
+    if(CITYD)CITYD.r.forEach((r,ci)=>{const q=cityPts(r),w=CITYD.w&&CITYD.w[ci]?CITYD.w[ci]/10:CITY_RW[r[0]];for(let k=1;k<q.length;k++)if(Math.abs(q[k][0]-RFX)<1500)segs.push([q[k-1][0]-RFX,q[k-1][1]-RFZ,q[k][0]-RFX,q[k][1]-RFZ,w])});
+   scene.add(dividerStrips([...treesOffRoads(TREES_N,segs,0,2),...treesOffRoads(TREES_F,segs,0,2)],W.CITY_Y))}
   for(const [list,layer] of [[TREES_N,0],[TREES_F,1]]){
     // kit neem tree (6.6 m tall, so x1.2 matches the old ~8 m tree); the far list uses its 20 % LOD
     const A=ASSETS[layer?'tree_neem_lod2':'tree_neem'];
@@ -3616,7 +3729,7 @@ function buildTrees(){
     list.forEach((t,i)=>{const [x,y,z,s]=t;const th=3.2*s;setI(tm,i,x,y,z,0,s,th,s);
       const r=2.6*s;setI(cm,i*2,x,y+th+r*.55,z,rnd()*6,r,r*1.05,r);setI(cm,i*2+1,x+rr(-1,1)*s,y+th+r*.95,z+rr(-1,1)*s,rnd()*6,r*.75,r*.8,r*.75);
       const c=pick(GREENS);cm.setColorAt(i*2,c);cm.setColorAt(i*2+1,c.clone().multiplyScalar(1.15))});
-  }
+  }};
 }
 
 function buildLamps(){
@@ -3947,6 +4060,7 @@ function locate(x,z,y){const ax=Math.abs(x),side=x<0?'West bank':'East bank',ar=
   for(const b of BRIDGES){const a=[b.type==='atal'?6:b.w,b.type==='atal'?'ser':'pri'];for(const x of b.type==='atal'?[-226,-146,-136,-102,-68,-34,0,34,68,102,136,146,226]:[-226,-146,146,226])a.push(+(x+RFX).toFixed(1),+(b.z+bOff(b,x)+RFZ).toFixed(1));navRoads.push(a)}
   const navNames=navRoads.map((r,i)=>i>=MAPDATA.roads.length?(i<MAPDATA.roads.length+2?'Riverfront Road':BRIDGES[i-MAPDATA.roads.length-2].name):'');
   if(WSS)navRoads.push([10,'sec',...WSS.flatMap(([x,z])=>[+(x+RFX).toFixed(1),+(z+RFZ).toFixed(1)])]);
+  drawTrees();
   const mapBld=[...BLD,...GLS].map(b=>[b.cx+RFX,b.cz+RFZ,b.w||b.x1-b.x0,b.d||b.z1-b.z0,-(b.ry||0)]);
   return {scene,W,ZL,BRIDGES,ZONES,probe,railBlock,update,night,locate:(x,z,y)=>locate(x-RFX,z-RFZ,y-RFY),showNear,useShow,inBlock,navRoads,navNames,mapBld,addCol}
 }
@@ -4414,6 +4528,7 @@ function roadPatches(roads){const cur=new Set(roads),o=[0,1,2].map(()=>({p:[],u:
       let ar=0;P.forEach((p,m)=>{const t=P[(m+1)%P.length];ar+=p[0]*t[1]-t[0]*p[1]});if(ar<1e-4)continue;
       const n=q.p.length/3;for(const p of P){q.p.push(p[0],y,p[1]);q.u.push(p[0]/su,p[1]/sv)}for(let m=1;m<P.length-1;m++)q.i.push(n,n+m+1,n+m)}}}   /* a fan, wound to face up */
   return o}
+const CITY_RW=[14,10,5.5,3.5];   /* street widths by class; lanes are narrow so fewer houses have to go */
 // decode the delta-packed footprints and streets once
 function cityPrep(){const tiles=CITY.tiles,T2=CITY.T,key=(x,z)=>Math.floor(x/T2)+','+Math.floor(z/T2),tile=k=>{let t=tiles.get(k);if(!t){t={k,b:[],r:[],built:false,g:null};tiles.set(k,t)}return t};
   const CSKIP=new Set(CITYD.skip||[]);   /* footprints lying across a street's carriageway */
@@ -4432,7 +4547,10 @@ function cityPrep(){const tiles=CITY.tiles,T2=CITY.T,key=(x,z)=>Math.floor(x/T2)
      for(let gx=Math.floor(x0/GC);gx<=Math.floor(x1/GC);gx++)for(let gz=Math.floor(z0/GC);gz<=Math.floor(z1/GC);gz++){const k=(gx+40000)*80000+gz+40000,a=grid.get(k);if(a)a.push(b);else grid.set(k,[b])}}
    const inP=(P,x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],q=P[j];if((a[1]>z)!==(q[1]>z)&&x<(q[0]-a[0])*(z-a[1])/(q[1]-a[1])+a[0])c=!c}return c};
    for(const t of tiles.values())for(const r of t.r){const P=r.pts;for(let k=1;k<P.length;k++){const a=P[k-1],q=P[k],n=Math.max(1,Math.ceil(Math.hypot(q[0]-a[0],q[1]-a[1])/1.5));
-     for(let j=0;j<=n;j++){const x=a[0]+(q[0]-a[0])*j/n,z=a[1]+(q[1]-a[1])*j/n,ar=grid.get(gk(x,z));if(ar)for(const b of ar){const bb=b.bb;if(!b.onRoad&&x>bb[0]&&x<bb[1]&&z>bb[2]&&z<bb[3]&&inP(b.pts,x,z)){b.onRoad=true;cut++}}}}}
+     for(let j=0;j<=n;j++){/* centre line and both edges of the carriageway (less 0.8 m: the two surveys disagree a little) */
+       const L=Math.hypot(q[0]-a[0],q[1]-a[1])||1,e=Math.max(0,(r.w||CITY_RW[r.c])/2-.8);for(const o of [-e,0,e]){const x=a[0]+(q[0]-a[0])*j/n-(q[1]-a[1])/L*o,z=a[1]+(q[1]-a[1])*j/n+(q[0]-a[0])/L*o,ar=grid.get(gk(x,z));if(ar)for(const b of ar){const bb=b.bb;if(!b.onRoad&&x>bb[0]&&x<bb[1]&&z>bb[2]&&z<bb[3]&&inP(b.pts,x,z)){b.onRoad=true;cut++}}}}}}
+   /* two outlines of one house (the surveys overlap): where a centre lies inside another, the smaller goes */
+   for(const t of tiles.values())for(const b of t.b){if(b.onRoad)continue;for(const c of grid.get(gk(b.cx,b.cz))||[]){if(c===b||c.onRoad||!inP(c.pts,b.cx,b.cz))continue;const A=o=>(o.bb[1]-o.bb[0])*(o.bb[3]-o.bb[2]);(A(b)<=A(c)?b:c).onRoad=true;cut++;if(b.onRoad)break}}
    if(cut)for(const t of tiles.values())t.b=t.b.filter(b=>!b.onRoad);CITY.cut=cut}}
 // A tile is built a little at a time: the generator pauses whenever this frame's budget (CITY.dl) is spent, and after each
 // finished mesh (so its upload to the GPU gets a frame of its own). cityBuildTile runs one straight through.
@@ -4468,7 +4586,7 @@ function* cityTileGen(t){const M=cityMats(),g=new T.Group(),rnd=mulberry(t.k.len
   for(const sg of signs)g.add(btSign(sg));
   if(tanks.length){const im=new T.InstancedMesh(M.tankGeo,M.tank,tanks.length),mt=new T.Matrix4();tanks.forEach((p,i)=>im.setMatrixAt(i,mt.makeTranslation(p[0],p[1],p[2])));im.computeBoundingSphere&&im.computeBoundingSphere();im.layers.set(1);g.add(im)}
   // streets: ribbons with mitred joints; main streets carry lane markings
-  const RW=[14,10,6.5,4],road=[{p:[],n:[],u:[]},{p:[],n:[],u:[]}];let nr=0;
+  const RW=CITY_RW,road=[{p:[],n:[],u:[]},{p:[],n:[],u:[]}];let nr=0;
   for(const r of t.r){if((++nr&31)===0&&performance.now()>CITY.dl)yield;const P=r.pts,w=(r.w||RW[r.c])/2,d=road[r.c<=1?0:1],y=.02+r.lv*ROADST;let acc=0;   /* r.lv: this street's level on the road ladder (roadLadder): no road touching it shares it, main streets lie above the lanes they meet, highways above both */
     const side=i=>{const a=P[Math.max(0,i-1)],q=P[Math.min(P.length-1,i+1)];let dx=q[0]-a[0],dz=q[1]-a[1];const L=Math.hypot(dx,dz)||1;return [-dz/L*w,dx/L*w]};
     for(let i=0;i<P.length-1;i++){const a=P[i],q=P[i+1],sa=side(i),sb=side(i+1),L=Math.hypot(q[0]-a[0],q[1]-a[1]),v0=acc/(2*w),v1=(acc+L)/(2*w);acc+=L;
@@ -4572,6 +4690,8 @@ function metroSpine(ways){const X=[],Z=[],adj=[],way=[],ends=[];
     while(s<=L){px.push(ax+(bx-ax)*s/L);pz.push(az+(bz-az)*s/L);s+=6}carry=L-(s-6)}
   px.push(X[ids[ids.length-1]]);pz.push(Z[ids[ids.length-1]]);
   for(let pass=0;pass<3;pass++){const nx=px.slice(),nz=pz.slice(),m=px.length;for(let i=1;i<m-1;i++){const k=Math.min(4,i,m-1-i);let sx=0,sz=0;for(let j=-k;j<=k;j++){sx+=px[i+j];sz+=pz[i+j]}nx[i]=sx/(2*k+1);nz[i]=sz/(2*k+1)}px=nx;pz=nz}
+  {const ext=(i,j)=>{const dx=px[i]-px[j],dz=pz[i]-pz[j],L=Math.hypot(dx,dz)||1;return [1,2,3,4,5,6,7,8,9,10].map(k=>[px[i]+dx/L*6*k,pz[i]+dz/L*6*k])},m=px.length-1,h=ext(0,Math.min(8,m)).reverse(),t=ext(m,Math.max(0,m-8));
+    px=[...h.map(p=>p[0]),...px,...t.map(p=>p[0])];pz=[...h.map(p=>p[1]),...pz,...t.map(p=>p[1])]}
   const cum=new Float64Array(px.length);for(let i=1;i<px.length;i++)cum[i]=cum[i-1]+Math.hypot(px[i]-px[i-1],pz[i]-pz[i-1]);
   return {xs:Float64Array.from(px),zs:Float64Array.from(pz),cum,L:cum[cum.length-1]}}
 function metroPrep(){if(!CITYD||!CITYD.m||!CITYD.m.length)return;
@@ -4777,7 +4897,9 @@ function rideMetro(dt){const R=METRO.ride,tr=R.tr,car=tr.cars[1];car.updateMatri
   player.position.set(P.x,P.y,P.z);player.rotation.y=P.h;body.rotation.x=0;body.rotation.z=0;clipTick(dt);
   if(R.yaw!==null){const d=car.rotation.y-R.yaw;CAM.yaw+=Math.atan2(Math.sin(d),Math.cos(d))}R.yaw=car.rotation.y}   // the view turns with the train
 // outside: a chase camera beside the train (C: further out, inside the car, or circling); inside: across the aisle from Raju
-function metroCamera(dt){const R=METRO.ride,tr=R.tr,car=tr.cars[1],hd=car.rotation.y,mode=car.position.y<-1.5?2:CAM.mode;   // in the tunnel: always inside the car
+function metroCamera(dt){const R=METRO.ride,tr=R.tr,car=tr.cars[1],hd=car.rotation.y,mode=car.position.y<1.2?2:CAM.mode;   // in the tunnel: always inside the car
+  /* the ground is not cut open: between street level and the tunnel it would pass through the train, so that stretch rides dark */
+  const dark=car.position.y<1.2&&car.position.y>-4.5;if(dark!==!!R.dark){R.dark=dark;$('#fadeOv').classList.toggle('on',dark)}
   if(mode!==2&&R.cm!==mode){R.cm=mode;CAM.yaw=hd-.55}
   if(mode===2){car.updateMatrixWorld();_CT.set(.95,METRO.FL+1.5,1.5);car.localToWorld(_CT);CAM.pos.copy(_CT);
     if(R.cm!==2){R.cm=2;CAM.yaw=Math.atan2(P.x-_CT.x,P.z-_CT.z)+.12}   // start looking at Raju, the window behind him
@@ -4803,7 +4925,7 @@ function metroRideUse(){const R=METRO.ride;if(!R||R.leaving)return;const tr=R.tr
 // off the train: down the stairs on the platform's side, at street level
 function metroAlight(){const R=METRO.ride;if(!R||R.leaving)return;R.leaving=true;const tr=R.tr,st=tr.ln.st[tr.at],side=tr.off>=0?1:-1,q=st.under?LW(st.x,st.z,st.ry,side*18.5,30):LW(st.x,st.z,st.ry,side*16,40);
   travelTo({name:st.name+' metro station',x:q[0],z:q[1],exact:true,h:st.ry})}
-function metroEnd(){const R=METRO.ride;if(!R)return;METRO.ride=null;R.tr.ride=false;clipStop();player.visible=true;$('#busInfo').hidden=true;document.body.classList.remove('metro')}
+function metroEnd(){const R=METRO.ride;if(!R)return;METRO.ride=null;R.tr.ride=false;if(R.dark)$('#fadeOv').classList.remove('on');clipStop();player.visible=true;$('#busInfo').hidden=true;document.body.classList.remove('metro')}
 // Janmarg BRTS on the riverfront corridor: E at a station rides the bus to the next one (₹10)
 function brtsNear(){if(!RF||P.mode!=='walk'||P.act)return null;for(let i=0;i<BRT_ST.length;i++){const x=RFX+BRT_X,z=RFZ+BRT_ST[i];if(Math.abs(P.x-x)<9&&Math.abs(P.z-z)<17)return i}return null}
 function brtsRide(i){const j=i+1<BRT_ST.length?i+1:i-1,fare=10,nm=['Wadaj','Usmanpura','Ellisbridge','Paldi'][j]||'next stop';
@@ -4982,7 +5104,7 @@ function heroHands(m){const G2=GRIPS[P.mode],veh=models[P.mode],b=m.byName;if(!G
       mpTwoBone(L,b['calf_'+sd],b['foot_'+sd],_hT.clone(),L.getWorldPosition(new T.Vector3()).applyMatrix4(_hInv).add(new T.Vector3(sx*.1,.3,1)).applyMatrix4(veh.matrixWorld))}}}
 function heroSeat(dt){const R=RIDE_MP[P.mode],m=R&&!P.act?heroMp():null;if(!m)return false;
   m.root.position.set(0,R[1],R[2]);m.root.scale.setScalar(PC.scale*m.scale);m.play(R[0],.2);
-  if(R[0]==='Pedal'){P.ph+=P.fs*dt*2.1;if(models.cycleCrank)models.cycleCrank.rotation.x=P.ph;const a=m.cur,d=a.getClip().duration;a.time=(((P.ph/(2*Math.PI))%1)+1)%1*d;m.mixer.update(0);heroHead(m)}   /* legs follow the crank */
+  if(R[0]==='Pedal'){P.ph+=P.fs*dt*2.1;if(models.cycleCrank)models.cycleCrank.rotation.x=P.ph;m.mixer.update(dt);/* finishes the crossfade from standing, else the pose stays Idle */const a=m.cur,d=a.getClip().duration;a.time=(((P.ph/(2*Math.PI))%1)+1)%1*d;m.mixer.update(0);heroHead(m)}   /* legs follow the crank */
   else m.mixer.update(dt);heroHead(m);heroHands(m);
   return true}
 function heroNew(dt,sp,talk){if(P.mode!=='walk'&&RIDE_MP[P.mode]&&!P.act&&MPLIB){const ok=heroSeat(dt);if(HMP)HMP.root.visible=ok;models.human.root.visible=!ok;return ok}   /* riding during a cutscene */
@@ -5027,10 +5149,10 @@ function drawCattle(t){const cx=camera.position.x,cz=camera.position.z,D2=IS_PHO
 
 // ================= GET IN / GET OUT (Enter) =================
 const PARKED=[];
-const VDIM={car:[1.9,4.2,1.5],auto:[1.4,2.7,1.8],scooter:[.7,1.8,1.1],bike:[.7,2.1,1.1],cycle:[.6,1.7,1]};
-function exitVehicle(){const mode=P.mode;if(mode==='walk')return;if(Math.abs(P.fs)>4){toast('Slow down to get out');return}
+const VDIM={car:[1.9,4.2,1.5],auto:[1.4,2.7,1.8],scooter:[.7,1.8,1.1],bike:[.7,2.1,1.1],cycle:[.6,1.7,1],heli:[2.2,6.5,3]};
+function exitVehicle(){const mode=P.mode;if(mode==='walk')return;if(aloft()){toast('Land first: hold Shift');return}if(Math.abs(P.fs)>4){toast('Slow down to get out');return}
   // step out on the driver's side (right-hand drive), else the other side, else behind or in front; if there is no free spot, stay in
-  const d=VDIM[mode],side=mode==='car'||mode==='auto'?1.75:1.0,rx=-Math.cos(P.h),rz=Math.sin(P.h),fwx=Math.sin(P.h),fwz=Math.cos(P.h),bk=d[1]/2+.9;let ex=null,ez=0;
+  const d=VDIM[mode],side=mode==='heli'?2.2:mode==='car'||mode==='auto'?1.75:1.0,rx=-Math.cos(P.h),rz=Math.sin(P.h),fwx=Math.sin(P.h),fwz=Math.cos(P.h),bk=d[1]/2+.9;let ex=null,ez=0;
   for(const [ax,az] of [[rx*side,rz*side],[-rx*side,-rz*side],[-fwx*bk,-fwz*bk],[fwx*bk,fwz*bk]]){if(!probe(P.x+ax,P.z+az,P.y,.6).blocked&&!inPond(P.x+ax,P.z+az)){ex=P.x+ax;ez=P.z+az;break}}
   if(ex===null){toast('No room to get out here');return}
   const o=models[mode].clone(true);o.visible=true;o.position.set(P.x,P.y,P.z);o.rotation.set(0,P.h,mode==='bike'||mode==='scooter'||mode==='cycle'?.1:0);scene.add(o);
@@ -5115,10 +5237,10 @@ function savePhoto(){const h=$('#photoHint');try{canvas.toBlob(b=>{if(!b)return;
 // ================= FULL MAP + MARKER =================
 const WP={on:false,x:0,z:0};let bmOpen=false,BMV={s:1,cx:0,cz:0},wpBeam=null,wpRing=null,bmDrag=null;
 function bmK(){const c=$('#bm');return Math.min(c.width,c.height)/(2*W.XMAX)*BMV.s}
-function bmToWorld(px,py){const c=$('#bm'),k=bmK();return [BMV.cx+(px-c.width/2)/k,BMV.cz+(py-c.height/2)/k]}
+function bmToWorld(px,py){const c=$('#bm'),k=bmK();const x=BMV.cx+(px-c.width/2)/k,z=BMV.cz+(py-c.height/2)/k;let w=x-rfBend(x,z);w=x-rfBend(w,z);return [w,z]}
 function bmSize(){const c=$('#bm'),r=c.getBoundingClientRect();c.width=Math.max(2,Math.round(r.width*Math.min(DPR,2)));c.height=Math.max(2,Math.round(r.height*Math.min(DPR,2)))}
 function openBigMap(on){bmOpen=on===undefined?!bmOpen:on;$('#bigmap').hidden=!bmOpen;document.body.classList.toggle('bmOpen',bmOpen);
-  if(bmOpen){if(isTouch)$('#bmClose').textContent='Close map';BMT=null;BMHOT=null;bmSize();BMV={s:MAPR?8:1.6,cx:P.x,cz:P.z};bmRail();drawBig()}}
+  if(bmOpen){if(isTouch)$('#bmClose').textContent='Close map';BMT=null;BMHOT=null;bmSize();BMV={s:MAPR?8:1.6,cx:rfX(P.x,P.z),cz:P.z};bmRail();drawBig()}}
 // ---- the rail beside the map: today's plan in order (the clock's "now" sits between the stops), then everywhere else, nearest
 // first. A row takes you to its place; pointing at one shows where it is on the map.
 const bmFmtD=d=>d<950?Math.max(10,Math.round(d/10)*10)+' m':(d<9950?(d/1000).toFixed(1):Math.round(d/1000))+' km';
@@ -5167,42 +5289,42 @@ function bmWaves(g,u,ox,oy){if(!bmWave||bmWave.u!==u){const s=Math.round(26*u),h
   try{bmWave.p.setTransform(new DOMMatrix().translate(((ox%bmWave.s)+bmWave.s)%bmWave.s,((oy%bmWave.hh)+bmWave.hh)%bmWave.hh))}catch(e){}return bmWave.p}
 function drawBig(){const c=$('#bm'),g=c.getContext('2d'),w=c.width,h=c.height,u=Math.min(DPR,2),now=performance.now();
   if(BMT){const t=Math.min(1,(now-BMT.t0)/BMT.ms),e=1-Math.pow(1-t,3),A=BMT.a,B=BMT.b;BMV.cx=A[0]+(B[0]-A[0])*e;BMV.cz=A[1]+(B[1]-A[1])*e;BMV.s=A[2]*Math.pow(B[2]/A[2],e);if(t>=1)BMT=null}
-  const k=bmK(),X=x=>w/2+(x-BMV.cx)*k,Y=z=>h/2+(z-BMV.cz)*k,pulse=.5+.5*Math.sin(now/420);
+  const k=bmK(),X=(x,z)=>w/2+(rfX(x,z)-BMV.cx)*k,Y=z=>h/2+(z-BMV.cz)*k,pulse=.5+.5*Math.sin(now/420);
   const INK='rgba(10,15,38,.92)',KH='#efe6d2',SANS='"Bricolage Grotesque",system-ui,sans-serif',GUJ='"Anek Gujarati","Nirmala UI",sans-serif';
-  g.setTransform(1,0,0,1,0,0);g.fillStyle=MAPCOL.far;g.fillRect(0,0,w,h);g.fillStyle=bmDots(g,u,X(0),Y(0));g.fillRect(0,0,w,h);g.imageSmoothingEnabled=k*MS<2;g.lineJoin='round';g.textBaseline='alphabetic';
-  if(regionC){const XR=MAPR.bounds[0],XW=MAPR.west,ZR=MAPR.bounds[1];g.drawImage(regionC,X(-XW),Y(-ZR),(XW+XR)*k,2*ZR*k)}
-  g.drawImage(mapC,X(-VB),Y(-VB),2*VB*k,2*VB*k);if(MAPR&&k>.35){const rad=Math.max(w,h)/k*.6;drawRegionNear(g,BMV.cx,BMV.cz,rad,X,Y,k)}
+  g.setTransform(1,0,0,1,0,0);g.fillStyle=MAPCOL.far;g.fillRect(0,0,w,h);g.fillStyle=bmDots(g,u,X(0,0),Y(0));g.fillRect(0,0,w,h);g.imageSmoothingEnabled=k*MS<2;g.lineJoin='round';g.textBaseline='alphabetic';
+  if(regionC){const XR=MAPR.bounds[0],XW=MAPR.west,ZR=MAPR.bounds[1];g.drawImage(regionC,X(-XW,-ZR),Y(-ZR),(XW+XR)*k,2*ZR*k)}
+  g.drawImage(mapC,X(-VB,-VB),Y(-VB),2*VB*k,2*VB*k);if(MAPR&&k>.35){const rad=Math.max(w,h)/k*.6;drawRegionNear(g,BMV.cx,BMV.cz,rad,X,Y,k)}
   // water: waves over the river, the lakes and the village pond
-  g.save();g.beginPath();if(RF)g.rect(X(RFX-RF.W.RIVER),Y(RFZ-RF.ZL),2*RF.W.RIVER*k,2*RF.ZL*k);
-  for(const p of PONDS){p.forEach((q,i)=>i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1])));g.closePath()}
-  if(MAPR)for(const wv of MAPR.water){const p=wv.p;for(let i=0;i<p.length;i+=2)i?g.lineTo(X(p[i]),Y(p[i+1])):g.moveTo(X(p[i]),Y(p[i+1]));g.closePath()}
-  g.fillStyle=bmWaves(g,u,X(0),Y(0));g.fill();g.restore();
+  g.save();g.beginPath();if(RF)rfRiver(g,X,Y);
+  for(const p of PONDS){p.forEach((q,i)=>i?g.lineTo(X(q[0],q[1]),Y(q[1])):g.moveTo(X(q[0],q[1]),Y(q[1])));g.closePath()}
+  if(MAPR)for(const wv of MAPR.water){const p=wv.p;for(let i=0;i<p.length;i+=2)i?g.lineTo(X(p[i],p[i+1]),Y(p[i+1])):g.moveTo(X(p[i],p[i+1]),Y(p[i+1]));g.closePath()}
+  g.fillStyle=bmWaves(g,u,X(0,0),Y(0));g.fill();g.restore();
   // the Sabarmati carries its name, in turn in Gujarati and English, in the reaches between the bridges
   if(RF){const rw=2*RF.W.RIVER*k;if(rw>22*u){const fs=clamp(rw*.34,11*u,30*u),zs=[RFZ-RF.ZL,...RF.BRIDGES.map(b=>b.z+RFZ).sort((a,b)=>a-b),RFZ+RF.ZL];
       g.save();g.fillStyle='rgba(226,238,255,.6)';g.textAlign='center';g.textBaseline='middle';
       for(let i=0;i<zs.length-1;i++){if(zs[i+1]-zs[i]<430)continue;const y=Y((zs[i]+zs[i+1])/2);if(y<-200||y>h+200)continue;const en=i%2===1;
-        g.save();g.translate(X(RFX),y);g.rotate(-Math.PI/2);g.font=en?`600 ${fs*.78}px ${SANS}`:`700 ${fs}px ${GUJ}`;g.letterSpacing=en?(fs*.2).toFixed(1)+'px':'0px';g.fillText(en?'Sabarmati':'સાબરમતી',0,0);g.restore()}
+        g.save();g.translate(X(RFX,(zs[i]+zs[i+1])/2),y);g.rotate(-Math.PI/2);g.font=en?`600 ${fs*.78}px ${SANS}`:`700 ${fs}px ${GUJ}`;g.letterSpacing=en?(fs*.2).toFixed(1)+'px':'0px';g.fillText(en?'Sabarmati':'સાબરમતી',0,0);g.restore()}
       g.restore()}}
   // the metro: two dyed threads, a knot at every station
-  g.lineCap='round';for(const ln of METRO.lines){const n=ln.xs.length;if(n<2)continue;g.beginPath();for(let i=0;i<n;i+=4)i?g.lineTo(X(ln.xs[i]),Y(ln.zs[i])):g.moveTo(X(ln.xs[i]),Y(ln.zs[i]));g.lineTo(X(ln.xs[n-1]),Y(ln.zs[n-1]));
+  g.lineCap='round';for(const ln of METRO.lines){const n=ln.xs.length;if(n<2)continue;g.beginPath();for(let i=0;i<n;i+=4)i?g.lineTo(X(ln.xs[i],ln.zs[i]),Y(ln.zs[i])):g.moveTo(X(ln.xs[i],ln.zs[i]),Y(ln.zs[i]));g.lineTo(X(ln.xs[n-1],ln.zs[n-1]),Y(ln.zs[n-1]));
     const lw=Math.max(3.2*u,13*k);g.strokeStyle=INK;g.lineWidth=lw+3*u;g.stroke();g.strokeStyle=METRO_COL[ln.c];g.lineWidth=lw;g.stroke()}
-  if(k>.05)for(const st of METRO.stations){const x=X(st.x),y=Y(st.z);if(x<-9||y<-9||x>w+9||y>h+9)continue;g.fillStyle=KH;g.strokeStyle=METRO_COL[st.c];g.lineWidth=1.8*u;g.beginPath();g.arc(x,y,3.6*u,0,7);g.fill();g.stroke()}
+  if(k>.05)for(const st of METRO.stations){const x=X(st.x,st.z),y=Y(st.z);if(x<-9||y<-9||x>w+9||y>h+9)continue;g.fillStyle=KH;g.strokeStyle=METRO_COL[st.c];g.lineWidth=1.8*u;g.beginPath();g.arc(x,y,3.6*u,0,7);g.fill();g.stroke()}
   drawRoute(g,X,Y,Math.max(3*u,2.2*k));
   // highway name along the trunk road
   g.font=`600 ${11*u}px ${SANS}`;g.textAlign='center';
-  const hw=POLYS.find(r=>r.k==='tru'&&r.L>400);if(hw&&k>.3){const m=hw.pts[Math.floor(hw.pts.length/2)],tx=X(m[0]),ty=Y(m[1])-8*u;g.lineWidth=4*u;g.strokeStyle=INK;g.strokeText('Zalod–Ahmedabad Highway',tx,ty);g.fillStyle='rgba(236,214,160,.92)';g.fillText('Zalod–Ahmedabad Highway',tx,ty)}
+  const hw=POLYS.find(r=>r.k==='tru'&&r.L>400);if(hw&&k>.3){const m=hw.pts[Math.floor(hw.pts.length/2)],tx=X(m[0],m[1]),ty=Y(m[1])-8*u;g.lineWidth=4*u;g.strokeStyle=INK;g.strokeText('Zalod–Ahmedabad Highway',tx,ty);g.fillStyle='rgba(236,214,160,.92)';g.fillText('Zalod–Ahmedabad Highway',tx,ty)}
   if(!MAPL)MAPL=mapLabels();
-  const placed=[[X(P.x)-11*u,Y(P.z)-11*u,X(P.x)+11*u,Y(P.z)+11*u]];const hit=r=>placed.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]);
+  const placed=[[X(P.x,P.z)-11*u,Y(P.z)-11*u,X(P.x,P.z)+11*u,Y(P.z)+11*u]];const hit=r=>placed.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]);
   const vis=l=>!(l.road&&k>1.2)&&!(!l.place&&!l.road&&!l.home&&k<.12);
   // every place is a bandhani dot: a ring of its colour tied round a small centre (home is a house, a bus stop a plain dot)
-  for(const l of MAPL){const x=X(l.x),y=Y(l.z);if(x<-50||y<-50||x>w+50||y>h+50||!vis(l)||l.road)continue;
+  for(const l of MAPL){const x=X(l.x,l.z),y=Y(l.z);if(x<-50||y<-50||x>w+50||y>h+50||!vis(l)||l.road)continue;
     g.lineWidth=2*u;g.strokeStyle=INK;g.fillStyle=l.c;g.beginPath();
     if(l.home){g.moveTo(x,y-7*u);g.lineTo(x+7*u,y);g.lineTo(x+4.5*u,y);g.lineTo(x+4.5*u,y+6*u);g.lineTo(x-4.5*u,y+6*u);g.lineTo(x-4.5*u,y);g.lineTo(x-7*u,y);g.closePath();g.fill();g.stroke()}
     else if(l.bus){g.arc(x,y,3.4*u,0,7);g.fill();g.stroke()}
     else{g.fillStyle=INK;g.arc(x,y,6.4*u,0,7);g.fill();g.strokeStyle=l.c;g.lineWidth=1.9*u;g.beginPath();g.arc(x,y,4.5*u,0,7);g.stroke();g.fillStyle=l.c;g.beginPath();g.arc(x,y,1.9*u,0,7);g.fill()}
     placed.push([x-6*u,y-7*u,x+6*u,y+7*u])}
   // labels: try right, left, above and below each dot and skip a label rather than overlap another
-  for(const l of MAPL){const x=X(l.x),y=Y(l.z);if(x<-50||y<-50||x>w+50||y>h+50||!vis(l)||(l.bus&&k<.45))continue;
+  for(const l of MAPL){const x=X(l.x,l.z),y=Y(l.z);if(x<-50||y<-50||x>w+50||y>h+50||!vis(l)||(l.bus&&k<.45))continue;
     if(l.road){g.font=`600 ${11*u}px ${SANS}`;const tw=g.measureText(l.t).width,r=[x-tw/2,y-8*u,x+tw/2,y+6*u];if(hit(r))continue;placed.push(r);g.textAlign='center';g.lineWidth=4*u;g.strokeStyle=INK;g.strokeText(l.t,x,y+4*u);g.fillStyle='rgba(236,214,160,.92)';g.fillText(l.t,x,y+4*u);continue}
     g.font=`700 ${13*u}px ${SANS}`;const tw=Math.max(g.measureText(l.t).width,60*u),th=30*u;
     const opts=[[x+10*u,y-8*u],[x-10*u-tw,y-8*u],[x-tw/2,y-12*u-th],[x-tw/2,y+12*u]];let at=null;
@@ -5210,19 +5332,19 @@ function drawBig(){const c=$('#bm'),g=c.getContext('2d'),w=c.width,h=c.height,u=
     if(!at)continue;g.textAlign='left';g.lineWidth=4*u;g.strokeStyle=INK;g.strokeText(l.t,at[0],at[1]+12*u);g.fillStyle=KH;g.fillText(l.t,at[0],at[1]+12*u);
     g.font=`600 ${11*u}px ${GUJ}`;g.strokeText(l.g,at[0],at[1]+26*u);g.fillStyle=l.c;g.fillText(l.g,at[0],at[1]+26*u)}
   // metro trains, where they are right now
-  for(const tr of METRO.trains){if(!tr.cars[1].visible)continue;const q=tr.cars[1].position,x=X(q.x),y=Y(q.z);if(x<0||y<0||x>w||y>h)continue;g.fillStyle=METRO_COL[tr.ln.c];g.strokeStyle=KH;g.lineWidth=1.6*u;g.beginPath();g.rect(x-5*u,y-5*u,10*u,10*u);g.fill();g.stroke()}
+  for(const tr of METRO.trains){if(!tr.cars[1].visible)continue;const q=tr.cars[1].position,x=X(q.x,q.z),y=Y(q.z);if(x<0||y<0||x>w||y>h)continue;g.fillStyle=METRO_COL[tr.ln.c];g.strokeStyle=KH;g.lineWidth=1.6*u;g.beginPath();g.rect(x-5*u,y-5*u,10*u,10*u);g.fill();g.stroke()}
   // the next stop of the day beats quietly so the eye finds it
-  const t=missionTarget();if(t){const x=X(t.x),y=Y(t.z);g.strokeStyle=`rgba(255,159,28,${(.6-.5*pulse).toFixed(3)})`;g.lineWidth=2*u;g.beginPath();g.arc(x,y,(9+10*pulse)*u,0,7);g.stroke();g.fillStyle='#ff9f1c';g.strokeStyle='#1b1205';g.beginPath();g.arc(x,y,7*u,0,7);g.fill();g.stroke()}
-  {const f=fareTarget();if(f){g.fillStyle='#22d3c5';g.strokeStyle='#04211f';g.lineWidth=2*u;g.beginPath();g.arc(X(f.x),Y(f.z),7*u,0,7);g.fill();g.stroke()}}
-  if(WP.on)drawPin(g,X(WP.x),Y(WP.z),u);
+  const t=missionTarget();if(t){const x=X(t.x,t.z),y=Y(t.z);g.strokeStyle=`rgba(255,159,28,${(.6-.5*pulse).toFixed(3)})`;g.lineWidth=2*u;g.beginPath();g.arc(x,y,(9+10*pulse)*u,0,7);g.stroke();g.fillStyle='#ff9f1c';g.strokeStyle='#1b1205';g.beginPath();g.arc(x,y,7*u,0,7);g.fill();g.stroke()}
+  {const f=fareTarget();if(f){g.fillStyle='#22d3c5';g.strokeStyle='#04211f';g.lineWidth=2*u;g.beginPath();g.arc(X(f.x,f.z),Y(f.z),7*u,0,7);g.fill();g.stroke()}}
+  if(WP.on)drawPin(g,X(WP.x,WP.z),Y(WP.z),u);
   // the place under the pointer in the rail: ringed if it is on the sheet, else an arrow on the edge that points the way
-  if(BMHOT){const q=BMHOT,x=X(q.x),y=Y(q.z),m=34*u,txt=q.name+'   '+bmFmtD(Math.hypot(q.x-P.x,q.z-P.z));
+  if(BMHOT){const q=BMHOT,x=X(q.x,q.z),y=Y(q.z),m=34*u,txt=q.name+'   '+bmFmtD(Math.hypot(q.x-P.x,q.z-P.z));
     const chip=(cx,cy)=>{g.font=`700 ${13*u}px ${SANS}`;const tw=g.measureText(txt).width+20*u,bx=clamp(cx-tw/2,8*u,w-tw-8*u),by=clamp(cy-13*u,8*u,h-34*u);g.fillStyle='rgba(14,20,49,.94)';g.strokeStyle='#ff9f1c';g.lineWidth=1.5*u;g.beginPath();if(g.roundRect)g.roundRect(bx,by,tw,26*u,8*u);else g.rect(bx,by,tw,26*u);g.fill();g.stroke();g.fillStyle=KH;g.textAlign='left';g.fillText(txt,bx+10*u,by+17.5*u)};
     if(x>m&&y>m&&x<w-m&&y<h-m){g.strokeStyle=INK;g.lineWidth=5*u;g.beginPath();g.arc(x,y,(15+3*pulse)*u,0,7);g.stroke();g.strokeStyle='#ff9f1c';g.lineWidth=2.5*u;g.beginPath();g.arc(x,y,(15+3*pulse)*u,0,7);g.stroke();chip(x,y-(y>80*u?40:-40)*u)}
     else{const dx=x-w/2,dy=y-h/2,sc=Math.min((w/2-m)/Math.max(1e-6,Math.abs(dx)),(h/2-m)/Math.max(1e-6,Math.abs(dy))),ex=w/2+dx*sc,ey=h/2+dy*sc,a=Math.atan2(dy,dx);
       g.save();g.translate(ex,ey);g.rotate(a);g.fillStyle='#ff9f1c';g.strokeStyle='#1b1205';g.lineWidth=2*u;g.beginPath();g.moveTo(16*u,0);g.lineTo(-7*u,10*u);g.lineTo(-2*u,0);g.lineTo(-7*u,-10*u);g.closePath();g.fill();g.stroke();g.restore();chip(ex-Math.cos(a)*34*u,ey-Math.sin(a)*34*u)}}
   // you are here
-  const px=X(P.x),py=Y(P.z);g.strokeStyle=`rgba(255,159,28,${(.55-.45*pulse).toFixed(3)})`;g.lineWidth=2*u;g.beginPath();g.arc(px,py,(15+11*pulse)*u,0,7);g.stroke();
+  const px=X(P.x,P.z),py=Y(P.z);g.strokeStyle=`rgba(255,159,28,${(.55-.45*pulse).toFixed(3)})`;g.lineWidth=2*u;g.beginPath();g.arc(px,py,(15+11*pulse)*u,0,7);g.stroke();
   g.save();g.translate(px,py);g.rotate(Math.atan2(Math.cos(P.h),Math.sin(P.h)));g.fillStyle='#ff9f1c';g.strokeStyle='#1b1205';g.lineWidth=2*u;
   g.beginPath();g.moveTo(14*u,0);g.lineTo(-9*u,8*u);g.lineTo(-4*u,0);g.lineTo(-9*u,-8*u);g.closePath();g.fill();g.stroke();g.restore();
   // scale bar
@@ -5241,23 +5363,23 @@ function updateWaypoint(){if(bmOpen)drawBig();if(!WP.on)return;const d=Math.hypo
   $('#wpInfo').textContent=`${WP.story?'◆ Case':'◆ Marker'} · ${d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'}`;
   if(d<7&&G.phase==='play'){const st=WP.story;clearWaypoint();if(!st)toast('You reached your marker')}}
 function initBigMap(){const c=$('#bm'),zoom=f=>bmFly(BMV.cx,BMV.cz,clamp(BMV.s*f,.8,MAPR?90:10));$('#bmIn').addEventListener('click',()=>zoom(1.7));$('#bmOut').addEventListener('click',()=>zoom(1/1.7));
-  $('#bmMe').addEventListener('click',()=>bmFly(P.x,P.z,Math.max(BMV.s,MAPR?8:1.6)));addEventListener('resize',()=>{if(bmOpen){bmSize();drawBig()}});
+  $('#bmMe').addEventListener('click',()=>bmFly(rfX(P.x,P.z),P.z,Math.max(BMV.s,MAPR?8:1.6)));addEventListener('resize',()=>{if(bmOpen){bmSize();drawBig()}});
   $('#mapWrap').addEventListener('click',()=>openBigMap(true));$('#bmClose').addEventListener('click',()=>openBigMap(false));$('#bmClear').addEventListener('click',()=>{clearWaypoint();drawBig()});
   $('#bmGo').addEventListener('click',()=>{if(!WP.on){toast('Drop a marker first');return}let x=WP.x,z=WP.z;if(NAV.nodes){const n=navNearest(WP.x,WP.z);if(n>=0){x=NAV.nodes.X[n];z=NAV.nodes.Z[n]}}
     const g=probe(x,z,40,60).ground;Object.assign(P,{x,z,y:isFinite(g)?Math.max(g,-.5):0,vx:0,vz:0,vy:0,fs:0});P.safe={x:P.x,y:P.y,z:P.z,h:P.h};openBigMap(false);toast('Jumped to your marker')});
   c.addEventListener('wheel',e=>{e.preventDefault();BMT=null;const r=c.getBoundingClientRect(),u=c.width/r.width,px=(e.clientX-r.left)*u,py=(e.clientY-r.top)*u;const [wx,wz]=bmToWorld(px,py);
-    BMV.s=clamp(BMV.s*Math.exp(-e.deltaY*.0015),.8,MAPR?90:10);const k=bmK();BMV.cx=wx-(px-c.width/2)/k;BMV.cz=wz-(py-c.height/2)/k;drawBig()},{passive:false});
+    BMV.s=clamp(BMV.s*Math.exp(-e.deltaY*.0015),.8,MAPR?90:10);const k=bmK();BMV.cx=rfX(wx,wz)-(px-c.width/2)/k;BMV.cz=wz-(py-c.height/2)/k;drawBig()},{passive:false});
   // two fingers pinch the map in and out round the point between them (phones have no scroll wheel)
   const bp=new Map();let bpin=null;const bpd=()=>{const [a,b]=[...bp.values()];return {d:Math.hypot(a.x-b.x,a.y-b.y)||1,x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
   const bpEnd=e=>{bp.delete(e.pointerId);if(bp.size<2)bpin=null};c.addEventListener('pointercancel',e=>{bpEnd(e);bmDrag=null});
   c.addEventListener('pointerdown',e=>{BMT=null;try{c.setPointerCapture(e.pointerId)}catch(err){}bp.set(e.pointerId,{x:e.clientX,y:e.clientY});if(bp.size===2){bpin={d:bpd().d,s:BMV.s};bmDrag=null;return}bmDrag={x:e.clientX,y:e.clientY,cx:BMV.cx,cz:BMV.cz,moved:false}});
   c.addEventListener('pointermove',e=>{const q=bp.get(e.pointerId);if(q){q.x=e.clientX;q.y=e.clientY}
     if(bpin&&bp.size>=2){const m=bpd(),r=c.getBoundingClientRect(),u=c.width/r.width,px=(m.x-r.left)*u,py=(m.y-r.top)*u,[wx,wz]=bmToWorld(px,py);
-      BMV.s=clamp(bpin.s*m.d/bpin.d,.8,MAPR?90:10);const k=bmK();BMV.cx=wx-(px-c.width/2)/k;BMV.cz=wz-(py-c.height/2)/k;drawBig();return}
+      BMV.s=clamp(bpin.s*m.d/bpin.d,.8,MAPR?90:10);const k=bmK();BMV.cx=rfX(wx,wz)-(px-c.width/2)/k;BMV.cz=wz-(py-c.height/2)/k;drawBig();return}
     if(!bmDrag)return;const r=c.getBoundingClientRect(),u=c.width/r.width,dx=(e.clientX-bmDrag.x)*u,dy=(e.clientY-bmDrag.y)*u;if(Math.hypot(dx,dy)>5*u)bmDrag.moved=true;
     if(bmDrag.moved){const k=bmK();BMV.cx=bmDrag.cx-dx/k;BMV.cz=bmDrag.cz-dy/k;drawBig()}});
   c.addEventListener('pointerup',e=>{bpEnd(e);const d=bmDrag;bmDrag=null;if(!d||d.moved)return;const r=c.getBoundingClientRect(),u=c.width/r.width,px=(e.clientX-r.left)*u,py=(e.clientY-r.top)*u;
-    const k=bmK();if(WP.on&&Math.hypot(px-(c.width/2+(WP.x-BMV.cx)*k),py-12*u-(c.height/2+(WP.z-BMV.cz)*k))<16*u){clearWaypoint();drawBig();return}
+    const k=bmK();if(WP.on&&Math.hypot(px-(c.width/2+(rfX(WP.x,WP.z)-BMV.cx)*k),py-12*u-(c.height/2+(WP.z-BMV.cz)*k))<16*u){clearWaypoint();drawBig();return}
     const [wx,wz]=bmToWorld(px,py);setWaypoint(clamp(wx,W.XMIN+5,W.XMAX-5),clamp(wz,-W.ZMAX+5,W.ZMAX-5));drawBig()})}
 
 
@@ -5303,11 +5425,25 @@ function prepRegion(){W.XMAX=MAPR.bounds[0]-150;W.ZMAX=MAPR.bounds[1]-150;
   if(CITYD){const inC=(x,z)=>cityInBox(x,z,30);MAPR.buildings=MAPR.buildings.filter(b=>!inC(b[0],b[1]));MAPR.trees=MAPR.trees.filter(t=>!inC(t[0],t[1]));if(MAPR.fields)MAPR.fields=MAPR.fields.filter(f=>!inC(f[0],f[1]))}   /* the real city replaces them */
   if(RF){// the riverfront brings its own streets, buildings and river: clear the highway-map versions underneath it
     MAPR.buildings=MAPR.buildings.filter(b=>!inRF(b[0],b[1],30));MAPR.trees=MAPR.trees.filter(t=>!inRF(t[0],t[1],10));if(MAPR.fields)MAPR.fields=MAPR.fields.filter(f=>!inRF(f[0],f[1],40));
-    MAPR.water=MAPR.water.filter(w=>{for(let i=0;i<w.p.length;i+=2)if(inRF(w.p[i],w.p[i+1],600))return false;return true});
+    MAPR.water=joinRiver(MAPR.water);
     const clip=(roads,names)=>{const R=[],N=[];roads.forEach((r,i)=>{let cur=[r[0],r[1]];const flush=()=>{if(cur.length>=6){R.push(cur);N.push(names[i])}cur=[r[0],r[1]]};
       for(let j=2;j<r.length;j+=2){if(inRF(r[j],r[j+1]))flush();else cur.push(r[j],r[j+1])}flush()});return [R,N]};
     [MAPR.roads,MAPR.names]=clip(MAPR.roads,MAPR.names);if(MAPR.fly)[MAPR.fly,MAPR.flyNames]=clip(MAPR.fly,MAPR.flyNames)}
   for(const b of MAPR.buildings)MAPV.buildings.push(b)}
+/* The region's lakes and river, without what the riverfront replaces. The Sabarmati north of the riverfront is kept and joined to the
+   riverfront's north end by one S-bend (the straightened riverfront ends about 2.7 km west of the real river). */
+function joinRiver(water){const ZJ=-5900,out=[];
+  for(const w of water){const p=w.p,n=p.length/2,pts=[];for(let i=0;i<n;i++)pts.push([p[2*i],p[2*i+1]]);
+    if(!pts.some(q=>inRF(q[0],q[1],600))){out.push(w);continue}
+    const north=[],xs=[];for(let i=0;i<n;i++){const a=pts[i],c=pts[(i+1)%n];if(a[1]<=ZJ)north.push(...a);if((a[1]<=ZJ)!==(c[1]<=ZJ)){const x=a[0]+(c[0]-a[0])*(ZJ-a[1])/(c[1]-a[1]);xs.push(x);north.push(x,ZJ)}}
+    if(xs.length!==2||north.length<8)continue;   /* not the river: the riverfront has its own water there */
+    out.push({...w,p:north});
+    const z0=RFZ-RF.ZL+5,x1=(xs[0]+xs[1])/2,h1=Math.abs(xs[0]-xs[1])/2,L=[],R=[],bez=(a,b,c,d,t)=>a*(1-t)**3+3*b*t*(1-t)**2+3*c*t*t*(1-t)+d*t**3;
+    const at=t=>[bez(RFX,RFX,x1,x1,t),bez(z0,z0-900,ZJ+900,ZJ-20,t)];
+    for(let i=0;i<=40;i++){const t=i/40,q=at(t),u=at(Math.min(1,t+.01)),v=at(Math.max(0,t-.01)),dx=u[0]-v[0],dz=u[1]-v[1],l=Math.hypot(dx,dz),hw=RF.W.RIVER+(h1-RF.W.RIVER)*t;
+      L.push(q[0]+dz/l*hw,q[1]-dx/l*hw);R.unshift(q[0]-dz/l*hw,q[1]+dx/l*hw)}
+    out.push({...w,p:[...L,...R]})}
+  return out}
 function buildRegionRoads(){const keep=MAPV.roads;MAPV.roads=MAPR.roads;buildRoads();MAPV.roads=keep;
   RPOLYS=MAPR.roads.map((r,i)=>{const p=polyOf(r);p.name=MAPR.names[i]||'';p.ri=i;return p});
   if(RF)RF.navRoads.forEach((r,i)=>{const p=polyOf(r);p.name=RF.navNames[i]||'';RPOLYS.push(p)});
@@ -5322,6 +5458,7 @@ function buildRegionRoads(){const keep=MAPV.roads;MAPV.roads=MAPR.roads;buildRoa
     const far=lp.map(l=>({x:l.x,z:l.z,ry:l.ry-Math.PI/2}));placeAsset('pole',far,{layer:1,lodR:900})}
   for(const b of [...MAPR.buildings,...(RF?RF.mapBld:[])]){const k=rgk(b[0],b[1]);if(!RBLD.has(k))RBLD.set(k,[]);RBLD.get(k).push(b)}}
 function buildRegionNature(){const trunk=new T.CylinderGeometry(.16,.28,1,6).translate(0,.5,0),blob=blobGeo();const L=MAPR.trees;
+  scene.add(dividerStrips(treesOffRoads(L,roadSegs(MAPR.roads,2),0,1),0));
   const tm=new T.InstancedMesh(trunk,std('#5a4636',.95),L.length),cm=new T.InstancedMesh(blob,new T.MeshStandardMaterial({roughness:.95}),L.length),cm2=new T.InstancedMesh(blob,cm.material,L.length);
   const GR=[['#3f5d26','#4b6b2c','#56742f'],['#6a7a3a','#7a8a44','#5f7035'],['#2f5a24','#3a6a2a','#2a4f1f']];
   L.forEach((t,i)=>{const [x,z,s,kind]=t,flat=kind===1,th=(flat?2.6:3.2)*s,r=2.6*s;setI(tm,i,x,0,z,0,s,th,s);setI(cm,i,x,th+r*.4,z,rnd()*6,r*(flat?1.5:1),r*(flat?.5:1.05),r*(flat?1.5:1));
@@ -5329,23 +5466,26 @@ function buildRegionNature(){const trunk=new T.CylinderGeometry(.16,.28,1,6).tra
   for(const m of [tm,cm,cm2]){m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;m.layers.set(1);scene.add(m)}
   shadowSplit([tm,cm,cm2],L.map(t=>({x:t[0],z:t[1]})),IS_PHONE?520:1300)   /* region trees: only the near ones (phones: 60 fps) */}
 // region map raster for the big map
-function buildRegionMap(){const XR=MAPR.west,ZR=MAPR.bounds[1];regionC=mk(Math.round((XR+MAPR.bounds[0])*RS),Math.round(2*ZR*RS));const g=regionC.getContext('2d'),X=x=>(x+XR)*RS,Y=z=>(z+ZR)*RS;
+function buildRegionMap(){const XR=MAPR.west,ZR=MAPR.bounds[1];regionC=mk(Math.round((XR+MAPR.bounds[0])*RS),Math.round(2*ZR*RS));const g=regionC.getContext('2d'),X=(x,z)=>(rfX(x,z)+XR)*RS,Y=z=>(z+ZR)*RS;
   g.fillStyle=MAPCOL.land;g.fillRect(0,0,regionC.width,regionC.height);
-  if(MAPR.fields){const FC=MAPCOL.field;for(const f of MAPR.fields){g.save();g.translate(X(f[0]),Y(f[1]));g.rotate(-f[4]);g.fillStyle=FC[f[5]%6];g.fillRect(-f[2]*RS/2,-f[3]*RS/2,f[2]*RS,f[3]*RS);g.restore()}}
-  g.fillStyle=MAPCOL.water;for(const wv of MAPR.water){g.beginPath();for(let i=0;i<wv.p.length;i+=2)i?g.lineTo(X(wv.p[i]),Y(wv.p[i+1])):g.moveTo(X(wv.p[i]),Y(wv.p[i+1]));g.fill()}
-  if(RF){g.fillStyle=MAPCOL.water;g.fillRect(X(RFX-RF.W.RIVER),Y(RFZ-RF.ZL),2*RF.W.RIVER*RS,2*RF.ZL*RS);g.fillStyle=MAPCOL.block;for(const b of RF.mapBld)g.fillRect(X(b[0])-b[2]*RS/2,Y(b[1])-b[3]*RS/2,Math.max(1,b[2]*RS),Math.max(1,b[3]*RS));
-    g.strokeStyle=MAPCOL.main;g.lineCap='round';for(const r of RF.navRoads){g.lineWidth=Math.max(1.2,r[0]*RS);g.beginPath();for(let j=2;j<r.length;j+=2)j===2?g.moveTo(X(r[j]),Y(r[j+1])):g.lineTo(X(r[j]),Y(r[j+1]));g.stroke()}}
-  g.fillStyle=MAPCOL.block;for(const b of MAPR.buildings){g.fillRect(X(b[0])-b[2]*RS/2,Y(b[1])-b[2]*RS/2,Math.max(1,b[2]*RS),Math.max(1,b[3]*RS))}
+  if(MAPR.fields){const FC=MAPCOL.field;for(const f of MAPR.fields){g.save();g.translate(X(f[0],f[1]),Y(f[1]));g.rotate(-f[4]);g.fillStyle=FC[f[5]%6];g.fillRect(-f[2]*RS/2,-f[3]*RS/2,f[2]*RS,f[3]*RS);g.restore()}}
+  g.fillStyle=MAPCOL.water;for(const wv of MAPR.water){g.beginPath();for(let i=0;i<wv.p.length;i+=2)i?g.lineTo(X(wv.p[i],wv.p[i+1]),Y(wv.p[i+1])):g.moveTo(X(wv.p[i],wv.p[i+1]),Y(wv.p[i+1]));g.fill()}
+  if(RF){g.fillStyle=MAPCOL.water;g.beginPath();rfRiver(g,X,Y);g.fill();g.fillStyle=MAPCOL.block;for(const b of RF.mapBld)g.fillRect(X(b[0],b[1])-b[2]*RS/2,Y(b[1])-b[3]*RS/2,Math.max(1,b[2]*RS),Math.max(1,b[3]*RS));
+    g.strokeStyle=MAPCOL.main;g.lineCap='round';for(const r of RF.navRoads){g.lineWidth=Math.max(1.2,r[0]*RS);g.beginPath();for(let j=2;j<r.length;j+=2)j===2?g.moveTo(X(r[j],r[j+1]),Y(r[j+1])):rfTrace(g,X,Y,r[j-2],r[j-1],r[j],r[j+1]);g.stroke()}}
+  g.fillStyle=MAPCOL.block;for(const b of MAPR.buildings){g.fillRect(X(b[0],b[1])-b[2]*RS/2,Y(b[1])-b[2]*RS/2,Math.max(1,b[2]*RS),Math.max(1,b[3]*RS))}
   g.lineCap='round';g.lineJoin='round';
   for(const pass of [0,1])for(let i=0;i<MAPR.roads.length;i++){const r=MAPR.roads[i],k=r[1],big=k==='mot'||k==='tru';if(pass!==(big?1:0))continue;
-    g.strokeStyle=k==='mot'?MAPCOL.express:k==='tru'?MAPCOL.trunk:k==='pri'?MAPCOL.main:MAPCOL.minor;g.lineWidth=Math.max(big?2.6:1.4,r[0]*RS);g.beginPath();for(let j=2;j<r.length;j+=2)j===2?g.moveTo(X(r[j]),Y(r[j+1])):g.lineTo(X(r[j]),Y(r[j+1]));g.stroke()}}
+    g.strokeStyle=k==='mot'?MAPCOL.express:k==='tru'?MAPCOL.trunk:k==='pri'?MAPCOL.main:MAPCOL.minor;g.lineWidth=Math.max(big?2.6:1.4,r[0]*RS);g.beginPath();for(let j=2;j<r.length;j+=2)j===2?g.moveTo(X(r[j],r[j+1]),Y(r[j+1])):rfTrace(g,X,Y,r[j-2],r[j-1],r[j],r[j+1]);g.stroke()}}
 function drawRegionNear(g,cx,cz,rad,X,Y,sc){// vector roads + buildings around a point (minimap and zoomed big map)
-  const i0=Math.floor((cx-rad)/RG),i1=Math.floor((cx+rad)/RG),j0=Math.floor((cz-rad)/RG),j1=Math.floor((cz+rad)/RG);
+  const X0=X;X=(x,z)=>X0(rfX(x,z));
+  if(RF&&Math.abs(cx-RFX)<rad+1600){g.fillStyle=MAPCOL.water;g.beginPath();rfRiver(g,X,Y);g.fill()}
+  const i0=Math.floor((cx-rad-450)/RG),i1=Math.floor((cx+rad+450)/RG),j0=Math.floor((cz-rad)/RG),j1=Math.floor((cz+rad)/RG);
   g.fillStyle=MAPCOL.block;for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const L=RBLD.get(i*100003+j);if(!L)continue;
-    for(const b of L){g.save();g.translate(X(b[0]),Y(b[1]));g.rotate(b[4]);g.fillRect(-b[2]/2*sc,-b[3]/2*sc,b[2]*sc,b[3]*sc);g.restore()}}
-  g.lineCap='round';for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const L=CSEG.get(i*100003+j);if(!L)continue;for(const s of L){g.strokeStyle=s[3]||MAPCOL.lane;g.lineWidth=Math.max(s[3]?2.5:1.4,s[2]*sc);g.beginPath();g.moveTo(X(s[0][0]),Y(s[0][1]));g.lineTo(X(s[1][0]),Y(s[1][1]));g.stroke()}}
+    for(const b of L){g.save();g.translate(X(b[0],b[1]),Y(b[1]));g.rotate(b[4]);g.fillRect(-b[2]/2*sc,-b[3]/2*sc,b[2]*sc,b[3]*sc);g.restore()}}
+  g.lineCap='round';for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const L=CSEG.get(i*100003+j);if(!L)continue;for(const s of L){g.strokeStyle=s[3]||MAPCOL.lane;g.lineWidth=Math.max(s[3]?2.5:1.4,s[2]*sc);g.beginPath();rfLine(g,X,Y,s[0][0],s[0][1],s[1][0],s[1][1]);g.stroke()}}
   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const L=RSEG.get(i*100003+j);if(!L)continue;
-    for(const s of L){g.strokeStyle=s.k==='mot'?MAPCOL.express:s.k==='tru'?MAPCOL.trunk:s.k==='pri'?MAPCOL.main:MAPCOL.minor;g.lineWidth=Math.max(2,s.w*sc);g.beginPath();g.moveTo(X(s.a[0]),Y(s.a[1]));g.lineTo(X(s.b[0]),Y(s.b[1]));g.stroke()}}}
+    for(const s of L){g.strokeStyle=s.k==='mot'?MAPCOL.express:s.k==='tru'?MAPCOL.trunk:s.k==='pri'?MAPCOL.main:MAPCOL.minor;g.lineWidth=Math.max(2,s.w*sc);g.beginPath();rfLine(g,X,Y,s.a[0],s.a[1],s.b[0],s.b[1]);g.stroke()}}
+  if(RF&&Math.abs(cx-RFX)<rad+1600){g.strokeStyle=MAPCOL.main;for(const r of RF.navRoads){g.lineWidth=Math.max(2,r[0]*sc);g.beginPath();for(let j=4;j<r.length;j+=2)if(Math.min(r[j-1],r[j+1])<cz+rad&&Math.max(r[j-1],r[j+1])>cz-rad)rfLine(g,X,Y,r[j-2],r[j-1],r[j],r[j+1]);g.stroke()}}}
 function regionLocate(x,z){if(!MAPR||(Math.abs(x)<VB+40&&Math.abs(z)<VB+40))return null;
   let best=null;const k=rgk(x,z);for(const s of (RSEG.get(k)||[])){const dx=s.b[0]-s.a[0],dz=s.b[1]-s.a[1],L2=dx*dx+dz*dz||1,t=clamp(((x-s.a[0])*dx+(z-s.a[1])*dz)/L2,0,1),d=Math.hypot(s.a[0]+dx*t-x,s.a[1]+dz*t-z);if(d<s.w/2+6&&s.pl.name&&(!best||d<best.d))best={d,s}}
   let pl=null,pd=1e9;for(const p of MAPR.places){const d=Math.hypot(p.x-x,p.z-z);if(d<pd){pd=d;pl=p}}
@@ -5416,7 +5556,7 @@ function updateNav(dt){if(!WP.on){if(NAV.route)clearRoute();return}if(!NAV.route
   $('#navTxt').textContent=txt;$('#navDist').textContent=fmtD(Math.max(0,dist));$('#navLeft').textContent=fmtD(Math.max(0,left))+' to go · '+Math.max(1,Math.round(left/Math.max(4,Math.abs(P.fs)||MODES[P.mode].max*.6)/60))+' min';
   $('#navArrow').style.transform=`rotate(${ang}deg)`}
 function drawRoute(g,X,Y,lw){const R=NAV.route;if(!R)return;g.strokeStyle='#22d3c5';g.lineWidth=lw;g.lineCap='round';g.lineJoin='round';g.globalAlpha=.9;g.beginPath();
-  for(let i=0;i<R.pts.length;i++){if(R.cum[i]<NAV.s-20&&i<R.pts.length-1)continue;const x=X(R.pts[i][0]),y=Y(R.pts[i][1]);g.lineTo(x,y)}g.stroke();g.globalAlpha=1}
+  for(let i=0;i<R.pts.length;i++){if(R.cum[i]<NAV.s-20&&i<R.pts.length-1)continue;const p=R.pts[i],q=R.pts[i-1];if(q)rfTrace(g,X,Y,q[0],q[1],p[0],p[1]);else g.lineTo(X(p[0],p[1]),Y(p[1]))}g.stroke();g.globalAlpha=1}
 
 
 // ================= KHAU GALLI: a night food market round the gam chowk =================
