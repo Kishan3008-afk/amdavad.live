@@ -685,7 +685,7 @@ body.ios:not(.standalone) #iosHint{display:block}
         <li><b>Three new seasons:</b> Hawala Kaka, Wardi ka Daag and the Uttarayan Heist. 17 long missions with a checkpoint at every step: gang bikes that ram you, night stakeouts, timed deliveries, and rewards from ₹2 lakh to ₹10 lakh a case</li>
         <li><b>Buy, rent and invest:</b> look for FOR SALE and TO LET boards in the village and the city. Houses from ₹20 lakh to a ₹4 crore villa, bank loans with a daily EMI, tenants who pay you rent, and shares in shops. Pause → <b>Property</b> keeps the accounts</li>
         <li><b>Crime Branch story:</b> the game opens at the Crime Branch station in Jamalpur. Three levels, nine missions (talk, photograph, tail, chase), and the police pay a reward when each case is closed: ₹15,000, ₹30,000 and ₹50,000</li>
-        <li><b>Voices:</b> Inspector Rathod, Constable Popat, the hero and every suspect now speak their lines in recorded Hindi voices</li>
+        <li><b>Voices:</b> Inspector Vikram, Constable Popat, the hero and every suspect now speak their lines in recorded Hindi voices</li>
         <li><b>Real building types across Ahmedabad:</b> hospitals, temples, schools, offices, hotels, markets and industry each look like what they are, with name boards on 187 real landmarks</li>
         <li>Every building styled by its real height: houses, 3-5 floor and 6-9 floor apartments, glass towers</li>
         <li><b>Flower Show 2026 · Bharat Ek Gatha</b> at the riverfront flower park: floral PSLV rocket, Konark wheel, lotus, tricolour carpet, six themed zones</li>
@@ -701,7 +701,8 @@ body.ios:not(.standalone) #iosHint{display:block}
         <li>Pause → <b>Showcase</b> demonstrates each of these on demand</li>
       </ul>
     </details>
-    <p class="lede"><b>Crime Branch · Khabri No. 1.</b> You are 18 and you know every gali of Ahmedabad, so Inspector Rathod makes you his informer. Four seasons of cases, from the Bullet Gang to the Uttarayan Heist. Talk to people, photograph the evidence, tail the tempo, win the chase, and collect your inaam from the police. Then spend it: buy a house, rent one out, or take a share in a shop.</p>
+    <p class="lede"><b>Crime Branch · Khabri No. 1.</b> You are 18 and you know every gali of Ahmedabad, so Inspector Vikram makes you his informer. Four seasons of cases, from the Bullet Gang to the Uttarayan Heist. Talk to people, photograph the evidence, tail the tempo, win the chase, and collect your inaam from the police. Then spend it: buy a house, rent one out, or take a share in a shop.</p>
+    <p id="ficNote" style="opacity:.7;font-size:11.5px;line-height:1.4;margin:.2em 0 .7em;max-width:64ch">The Crime Branch story is a work of fiction. Every character, name and event in it is made up, and any likeness to a real person, living or dead, is a coincidence. The game is not connected with, or approved by, any police force.</p>
     <div class="pick" id="pickMode"><span>Start</span>
       <button class="chip on" data-v="walk">On foot</button><button class="chip" data-v="scooter">Scooter</button><button class="chip" data-v="cycle">Cycle</button><button class="chip" data-v="bike">Bike</button>
     </div>
@@ -810,7 +811,7 @@ const STANDALONE=matchMedia('(display-mode: standalone)').matches||matchMedia('(
 const CAN_FS=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
 {const b=document.body.classList;if(isTouch)b.add('touch');if(IS_PHONE)b.add('phone');if(IS_IOS)b.add('ios');if(STANDALONE)b.add('standalone');if(CAN_FS&&isTouch)b.add('canfs')}
 if(isTouch){const q=s=>document.getElementById(s),w=document.querySelector('#title .tWrap'),btns=w.querySelector('.tBtns');
-  const hook=document.createElement('p');hook.id='lede2';hook.textContent="Explore real Ahmedabad as Inspector Rathod's young informer. Solve eleven crime cases over four seasons, earn your inaam and buy a house with it.";
+  const hook=document.createElement('p');hook.id='lede2';hook.textContent="Explore real Ahmedabad as Inspector Vikram's young informer. Solve eleven crime cases over four seasons, earn your inaam and buy a house with it.";
   q('pickMode').before(hook);
   const sh=document.createElement('div');sh.id='optSheet';['pickMode','pickWho','pickTime'].forEach(id=>sh.append(q(id)));q('title').append(sh);
   const ob=document.createElement('button');ob.id='optBtn';btns.insertBefore(ob,q('fsBtn'));
@@ -820,7 +821,7 @@ if(isTouch){const q=s=>document.getElementById(s),w=document.querySelector('#tit
   open();const mo=new MutationObserver(()=>{if(!q('go').disabled){mo.disconnect();tm=setTimeout(shut,3000)}});mo.observe(q('go'),{attributes:true}); // count from when the loading screen lifts
   const ab=document.createElement('details');ab.id='aboutG';ab.innerHTML='<summary>About the game</summary>';
   q('buildTag').textContent='NEW · Crime Branch story';
-  ab.append(w.querySelector('.eyebrow'),w.querySelector('.lede'),q('whatsNew'),w.querySelector('.tKeys'),w.querySelector('.keys'));w.append(ab)}
+  ab.append(w.querySelector('.eyebrow'),w.querySelector('.lede'),q('whatsNew'),w.querySelector('.tKeys'),w.querySelector('.keys'),q('ficNote'));w.append(ab)}
 function isFullscreen(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
 // full screen (Android and iPad); on a phone also lock the screen sideways. iPhone Safari has no full screen for pages: Add to Home Screen does it.
 function goFullscreen(on=true){const el=document.documentElement;
@@ -876,6 +877,27 @@ c=aces(c);float l=dot(c,vec3(0.2126,0.7152,0.0722));c=mix(vec3(l),c,uSat);
 c=toS(clamp(c,0.0,1.0));c*=1.0-uVig*r2*0.85;c+=(h12(vUv*1000.0+fract(uTime)*97.0)-0.5)*0.028;gl_FragColor=vec4(c,1.0);}`};
 const gradePass=new T.ShaderPass(Grade); composer.addPass(gradePass);
 const GU=gradePass.uniforms;
+// Edge smoothing without multisampling. On laptop graphics chips the 4x multisampled HDR target is the most expensive thing in the
+// frame (measured on an AMD Radeon integrated chip at 1536x864: 45 ms a frame with it, 22 ms without, at full resolution), so
+// performance mode drops it, keeps every pixel, and smooths edges with this one cheap pass instead (FXAA, after Timothy Lottes).
+const Fxaa={uniforms:{tDiffuse:{value:null},uInv:{value:new T.Vector2(1/innerWidth,1/innerHeight)}},
+vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 uInv;varying vec2 vUv;
+void main(){vec3 L=vec3(0.299,0.587,0.114);
+vec3 cM=texture2D(tDiffuse,vUv).rgb;
+float nw=dot(texture2D(tDiffuse,vUv+vec2(-1.0,-1.0)*uInv).rgb,L),ne=dot(texture2D(tDiffuse,vUv+vec2(1.0,-1.0)*uInv).rgb,L),
+  sw=dot(texture2D(tDiffuse,vUv+vec2(-1.0,1.0)*uInv).rgb,L),se=dot(texture2D(tDiffuse,vUv+vec2(1.0,1.0)*uInv).rgb,L),m=dot(cM,L);
+float lo=min(m,min(min(nw,ne),min(sw,se))),hi=max(m,max(max(nw,ne),max(sw,se)));
+if(hi-lo<max(0.0312,hi*0.125)){gl_FragColor=vec4(cM,1.0);return;}   // flat area: leave it sharp
+vec2 dir=vec2(-((nw+ne)-(sw+se)),(nw+sw)-(ne+se));
+float red=max((nw+ne+sw+se)*0.03125,0.0078125),rc=1.0/(min(abs(dir.x),abs(dir.y))+red);
+dir=clamp(dir*rc,vec2(-8.0),vec2(8.0))*uInv;
+vec3 a=0.5*(texture2D(tDiffuse,vUv+dir*(1.0/3.0-0.5)).rgb+texture2D(tDiffuse,vUv+dir*(2.0/3.0-0.5)).rgb);
+vec3 b=a*0.5+0.25*(texture2D(tDiffuse,vUv-dir*0.5).rgb+texture2D(tDiffuse,vUv+dir*0.5).rgb);
+float lb=dot(b,L);gl_FragColor=vec4((lb<lo||lb>hi)?a:b,1.0);}`};
+const fxaaPass=new T.ShaderPass(Fxaa); fxaaPass.enabled=false; composer.addPass(fxaaPass);
+// multisampling on (n = 4) or off (n = 0, FXAA takes over)
+function setAA(n){for(const t of [composer.renderTarget1,composer.renderTarget2])if(t.samples!==n){t.samples=n;t.dispose()}fxaaPass.enabled=!n}
 
 // ================= TEXTURES =================
 function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
@@ -1553,7 +1575,7 @@ function updateDiscover(dt){
     if(DISC.i>=DISC.list.length){DISC.ret=true;toast('All five found. Back to '+DISC.start.n+' for the bonus.')}
     discHud()}}
 // (J used to start and stop the tour here too, but J is also punch: every punch toggled the tour. It starts from the menu: Discover.)
-function updateTasks(){const dt=G.dt||.016;updateNpcs(dt);updateStory(dt);updateEstate(dt);updateFares(dt);updateJob(dt);updatePolice(dt);updateDiscover(dt);
+function updateTasks(){const dt=G.dt||.016;updateNpcs(dt);updateStory(dt);updateEstate(dt);updateFares(dt);updateJob(dt);updatePolice(dt);updateCops(dt);updateDiscover(dt);
   const ft=fareTarget();if(goalBeacon){goalBeacon.visible=!!ft;if(ft){goalBeacon.position.x=ft.x;goalBeacon.position.z=ft.z;goalBeacon.material.opacity=beaconFade(ft.x,ft.z,.3+.12*Math.sin(G.time*4))}}
   const tg=missionTarget();if(!tg){beacon.visible=beaconRing.visible=false;return}
   beacon.visible=beaconRing.visible=true;beacon.position.x=beaconRing.position.x=tg.x;beacon.position.z=beaconRing.position.z=tg.z;beaconRing.rotation.y+=.01;beacon.material.opacity=beaconFade(tg.x,tg.z,.16+.08*Math.sin(G.time*3));}
@@ -1825,7 +1847,7 @@ function copStart(){const p=roadside(110,170,P.x,P.z)||roadside(60,250,P.x,P.z)|
   if(!CH.cop){const g=models.bike.clone(true);g.visible=true;g.traverse(o=>{if(o.isMesh)o.castShadow=true});const lb=new T.Group();
     CH.lights=[new T.Mesh(new T.BoxGeometry(.16,.1,.1),new T.MeshBasicMaterial({color:0xff2020})),new T.Mesh(new T.BoxGeometry(.16,.1,.1),new T.MeshBasicMaterial({color:0x2060ff}))];
     CH.lights[0].position.set(-.12,1.25,-.75);CH.lights[1].position.set(.12,1.25,-.75);lb.add(...CH.lights);g.add(lb);scene.add(g);CH.cop=g;
-    CH.rig=makeNpc({g:'man',look:{top:'#b59a6a',bottom:'#b59a6a',shoes:'#2b211b',hair:'#120d09'},x:p.x,z:p.z,name:'Constable Parmar'})}
+    CH.rig=makeNpc({g:'man',look:{top:'#b59a6a',bottom:'#b59a6a',shoes:'#2b211b',hair:'#120d09'},x:p.x,z:p.z,name:'Constable Bunty'});copMark(CH.rig,{rank:0,seed:44,traffic:true,face:'Full'})}
   CH.cop.visible=true;if(CH.rig)CH.rig.root.visible=true;CH.x=p.x;CH.z=p.z;CH.h=0;CH.v=0;CH.route=null;CH.rt=0;CH.near=0;CH.far=0;CH.on=true;
   toast('🚨 Traffic police! Lose them, or stop and take the challan.')}
 function copEnd(msg){CH.on=false;if(CH.cop)CH.cop.visible=false;if(CH.rig){CH.rig.root.visible=false;CH.rig.riding=false}if(msg)toast(msg);showHeat()}
@@ -1835,7 +1857,7 @@ function copRoute(){if(!NAV.nodes)return;const a=navNearest(CH.x,CH.z),b=navNear
   if(CH.route&&CH.route.length>1){let best=1e9;for(let i=1;i<CH.route.length;i++){const a=CH.route[i-1],b=CH.route[i],dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz||1,t=clamp(((CH.x-a[0])*dx+(CH.z-a[1])*dz)/L2,0,1),d=Math.hypot(a[0]+dx*t-CH.x,a[1]+dz*t-CH.z);if(d<best){best=d;CH.ri=i}}}}
 function caught(){const fine=100*Math.max(1,CH.stars),paid=Math.min(fine,G.money||0);CH.on=false;
   const rig=CH.rig;if(rig){rig.riding=false;rig.root.position.set(CH.x+Math.cos(CH.h)*1.1,groundAt(CH.x,CH.z),CH.z-Math.sin(CH.h)*1.1)}
-  playScene(rig,[['Constable Parmar','Ruko! Licence dikhao. Aise gaadi chalate hain kya?'],['Raju','Sorry sahab, galti ho gayi.'],['Constable Parmar','₹'+fine+' ka challan. Agli baar dhyan se chalana.']],()=>{
+  playScene(rig,[['Constable Bunty','Ruko! Licence dikhao. Aise gaadi chalate hain kya?'],['Raju','Sorry sahab, galti ho gayi.'],['Constable Bunty','₹'+fine+' ka challan. Agli baar dhyan se chalana.']],()=>{
     if(paid)addMoney(-paid);reveal('Challan','− ₹'+paid,paid<fine?'You were short, so he took what you had':'ટ્રાફિક પોલીસ');CH.heat=0;CH.stars=0;copEnd()})}
 function updatePolice(dt){if(G.phase!=='play'||G.scene||BOAT.on)return;
   if(SY.duty){if(CH.on)copEnd();if(CH.heat||CH.stars){CH.heat=0;CH.stars=0;showHeat()}return}   // chasing a suspect for the Crime Branch: no challan
@@ -2443,7 +2465,7 @@ function legIK(D,th,sh,ft,hipY,fz,fy,psi,lw,ax){const V=hipY-fy;let dy=Math.sqrt
   // the foot undoes the leg's swing and tilt, then pitches about the plain side-to-side axis, so it rolls straight over the ball of the foot
   if(ft){const fu=ft.bone.userData;ft.bone.quaternion.copy(fu.rest).multiply(qLegA.setFromAxisAngle(fu.ax,-(rt+rs))).multiply(qLegB.setFromAxisAngle(fu.az,-rz)).multiply(qLegC.setFromAxisAngle(fu.ax,psi))}}
 // g = {ph: stride phase 0..1, w: how much the body is walking rather than standing}; v = ground speed in m/s; air = feet off the ground
-function gait(H,g,v,dt,air){const D=H.dims,vr=v/(H.root.scale.x||1);g.w=lerp(g.w,clamp((vr-.05)/.35,0,1),damp(air?2:7,dt));const w=g.w;
+function gait(H,g,v,dt,air){H.gv=v;H.gvT=G.time;const D=H.dims,vr=v/(H.root.scale.x||1);g.w=lerp(g.w,clamp((vr-.05)/.35,0,1),damp(air?2:7,dt));const w=g.w;
   const runF=sstep(2.2,3.2,vr),L=D.l*(.5+.28*Math.max(vr,.4)),beta=lerp(.62,.3,runF);if(!air)g.ph=(g.ph+Math.max(vr,.4*w)/(2*L)*dt)%1;
   const fL=footPath(D,g.ph,L,beta,runF,vr),fR=footPath(D,(g.ph+.5)%1,L,beta,runF,vr);for(const f of [fL,fR]){f[0]=lerp(D.zc,f[0],w);f[1]=lerp(D.ha,f[1],w);f[2]*=w}
   // the hips follow a smooth curve whose lowest point is exactly what the landing leg can reach: walking, lowest in double support
@@ -2478,12 +2500,12 @@ function armIK(up,fo,hand,tgt,pole){const S=up.getWorldPosition(_ik.s).clone(),E
   const along=(a*a-b*b+d*d)/(2*d),h=Math.sqrt(Math.max(0,a*a-along*along));const pv=pole.clone().sub(S);pv.sub(dir.clone().multiplyScalar(pv.dot(dir))).normalize();
   const elbow=S.clone().add(dir.clone().multiplyScalar(along)).add(pv.multiplyScalar(h));aimBone(up,fo,elbow);aimBone(fo,hand,S.clone().add(T2));return d>=dmax}
 // put both hands on the grips of the current two-wheeler; lean the back further if the bar is out of reach
-function rideHands(H,mode,vehicle){const G2=GRIPS[mode],veh=vehicle||models[mode];if(!G2||!veh||!H.handL||!H.handR)return;const gn=vehicle?veh:G2.node||veh;if(vehicle){veh.updateMatrixWorld(true);H.root.updateMatrixWorld(true)}else player.updateMatrixWorld(true);
+function rideHands(H,mode,vehicle){H.rideVeh=vehicle||null;const G2=GRIPS[mode],veh=vehicle||models[mode];if(!G2||!veh||!H.handL||!H.handR)return;const gn=vehicle?veh:G2.node||veh;if(vehicle){veh.updateMatrixWorld(true);H.root.updateMatrixWorld(true)}else player.updateMatrixWorld(true);
   for(let it=0;it<10;it++){let short=false;
     for(const [k,gi] of [['L',0],['R',1]]){const g=G2[gi],tgt=gn.localToWorld(_ik.t.set(g[0],g[1],g[2])).clone(),pole=veh.localToWorld(_ik.p.set(g[0]*2.6,g[1]-.55,g[2]-.55)).clone();
       if(armIK(H['arm'+k].bone,H['fore'+k].bone,H['hand'+k],tgt,pole))short=true}
     if(!short||H.spine.rotation.x>.85)break;H.spine.rotation.x+=.05;H.root.updateMatrixWorld(true)}}
-function poseRide(H,seatY,seatZ,lean,crank){
+function poseRide(H,seatY,seatZ,lean,crank){H.rideT=G.time;H.rideVeh=null;
   // a scaled-down rider still sits ON the seat
   if(H===models.human&&PC.scale!==1){seatY/=PC.scale;seatZ/=PC.scale}
   H.hips.position.set(0,seatY,seatZ);H.spine.rotation.x=lean;H.head.rotation.x=0;H.legL.rotation.z=H.legR.rotation.z=0;
@@ -3030,7 +3052,7 @@ function vox(text,g,o){o=o||{};
 function voxStop(){try{speechSynthesis.cancel()}catch(e){}}
 // ---- recorded voices for the Crime Branch story (made with ElevenLabs by tools/make_story_voices.py) ----
 // CBV: hash of "speaker|line" -> seconds. A line with no recording is read by the browser's own voice instead.
-const CBV=/*CBV*/{"00155525":6.14,"0045cbc0":3.04,"03298d79":6.61,"03b1f559":4.52,"04ad6c3d":4.66,"0558134d":2.67,"0573c068":3.87,"068861c8":4.52,"06beae15":7.03,"0a00e896":2.9,"0b68d771":5.46,"0bb805ff":2.77,"0d93bf44":5.13,"0ea0c75a":6.12,"133eff0c":5.31,"15e34a1a":3.38,"182e2ec5":5.31,"185ed10d":4.89,"18e3d883":4.81,"1b2b0800":5.78,"2128c923":1.05,"24fbd987":1.7,"267921cf":4.94,"271a2d27":1.6,"2a88eed7":5.83,"2c0d7ff8":4.89,"2eb34d19":3.14,"31495a73":4.94,"32cdbffa":5.13,"33ec0f96":3.19,"374fa793":7.63,"3796033d":5.7,"3b602f23":2.43,"3b7f92bf":2.25,"3c594feb":5.41,"3d5d1762":4.45,"40880cfa":3.79,"413d9714":4.89,"4183c565":2.62,"420d2945":4.76,"4258b159":7.69,"46195347":1.29,"4712b1ed":2.12,"47dbd440":2.57,"49471f73":4.89,"4ac9914a":6.01,"4ba90ae0":2.8,"4bc40a5c":6.72,"4f144645":3.09,"50361a06":3.69,"52157752":4.94,"5a56e5ac":8.05,"5a6d46ab":2.15,"5ac541de":1.73,"5b873ed2":6.61,"5c9bf94c":2.98,"5e32eeee":5.18,"6036c937":5.96,"6232bd83":7.27,"6331a409":5.54,"64b65638":4.45,"6786fced":6.9,"6831d97a":3.09,"69a60e2a":4.24,"6b4e36a4":2.67,"6fa6b44f":4.21,"7194d11b":5.46,"725e3d28":6.01,"736043b3":5.96,"7b764943":5.07,"7c6ad23f":3.38,"7dc1bd2a":4.89,"84164c20":2.67,"8462e6f4":0.95,"86203e2d":4.47,"867368da":6.43,"86e8abaf":2.38,"899a4336":1.78,"8b141552":6.3,"8d9e5bbf":7.14,"91bd08b4":2.98,"930961e1":1.18,"94859098":4.76,"98f7addd":5.73,"99c8b84f":5.41,"9b155168":3.64,"9dad8a40":2.62,"9f9acdbd":5.46,"a05bc121":7.37,"a06e3faf":4.86,"a07f60af":3.19,"a0feddb9":3.32,"a34af454":2.2,"a37ad8e6":5.31,"a70b63c3":7.45,"a8dd6801":5.23,"a961a0c5":4.34,"a9cd4a75":3.09,"ae01f7b0":3.4,"aec1e279":2.12,"b01284ee":3.56,"b17f438a":4.58,"b1b2c215":1.13,"b23a6c03":2.07,"b380def1":2.38,"b3d5c0a0":8.29,"b3ec3ce7":4.94,"b5b985ac":6.3,"bbdae9e3":1.94,"bf686097":2.62,"bff12fb8":1.73,"c081e8b5":5.36,"c3138a05":4.16,"c4baf20e":4.63,"c5a9db2c":5.88,"c76d6496":3.04,"c89e390c":6.8,"c92ec7b8":2.96,"ca14ecb2":3.14,"cd708ccc":1.78,"ceaa00c9":2.72,"d4a0a213":1.1,"d6b35ad1":4.63,"d8f9e07b":2.98,"da4166a4":2.57,"da93c314":3.09,"df2dc8e1":2.38,"e26b419f":1.36,"e2862ed9":5.23,"e8129886":4.63,"e9b7833c":5.28,"ee112590":3.09,"f21fdb35":3.87,"f36b7b3d":2.3,"f6a413f5":3.22,"f901b014":3.92,"f9d4e465":5.91,"fc7c8cde":5.88}/*CBV-END*/;
+const CBV=/*CBV*/{"00109917":5.83,"00155525":6.14,"0045cbc0":3.04,"03298d79":6.61,"043f488f":5.41,"04ad6c3d":4.66,"0558134d":2.67,"0573c068":3.87,"06beae15":7.03,"07d44de4":2.57,"0a00e896":2.9,"0b68d771":5.46,"0b70e7d5":1.13,"0b94999a":6.12,"0bb805ff":2.77,"0cfbd103":5.07,"133eff0c":5.31,"15e34a1a":3.38,"16cc7df2":3.14,"19c1b184":5.13,"1b2b0800":5.78,"2061d86a":4.89,"24fbd987":1.7,"267921cf":4.94,"271a2d27":1.6,"2b41cd05":5.31,"2c0d7ff8":4.89,"2d2c9354":3.92,"2eb34d19":3.14,"33ec0f96":3.19,"36e6c3b3":4.89,"374fa793":7.63,"3795ac27":4.94,"3796033d":5.7,"3b602f23":2.43,"3b7f92bf":2.25,"3ca2e3e8":6.01,"3d5d1762":4.45,"4061bf41":5.23,"413d9714":4.89,"4183c565":2.62,"420d2945":4.76,"4258b159":7.69,"454b677f":3.38,"46195347":1.29,"4712b1ed":2.12,"49d5b0ce":4.63,"4ac9914a":6.01,"4ba90ae0":2.8,"4f144645":3.09,"4f5c6b80":2.57,"50361a06":3.69,"53b6ee61":7.37,"57803899":5.23,"5a56e5ac":8.05,"5a6d46ab":2.15,"5ac541de":1.73,"5b873ed2":6.61,"5c9bf94c":2.98,"5e32eeee":5.18,"6036c937":5.96,"6232bd83":7.27,"6331a409":5.54,"6382d43a":5.13,"63d0abca":4.58,"6786fced":6.9,"6831d97a":3.09,"69a60e2a":4.24,"6b4e36a4":2.67,"6e02aad0":3.09,"6fa6b44f":4.21,"7454fde3":1.05,"7796e4ec":6.3,"7ad0e9f8":4.45,"7e9a321e":5.88,"7ff25b74":2.98,"80f1a4f8":2.96,"84164c20":2.67,"8553a933":4.94,"86203e2d":4.47,"867368da":6.43,"86e8abaf":2.38,"899a4336":1.78,"8ab1657d":2.3,"8b141552":6.3,"8d9e5bbf":7.14,"91365219":4.52,"92ae464d":4.89,"930961e1":1.18,"98f7addd":5.73,"9b155168":3.64,"9b8e18df":1.36,"9dad8a40":2.62,"9f9acdbd":5.46,"a06e3faf":4.86,"a07f60af":3.19,"a0feddb9":3.32,"a34af454":2.2,"a68b224c":6.8,"a9cd4a75":3.09,"acff622b":5.41,"ae01f7b0":3.4,"aec1e279":2.12,"b01284ee":3.56,"b380def1":2.38,"b3d1715b":5.46,"b3d5c0a0":8.29,"bbdae9e3":1.94,"bd5f0758":4.76,"bf686097":2.62,"bff12fb8":1.73,"c081e8b5":5.36,"c3138a05":4.16,"c76d6496":3.04,"ca0243bb":2.98,"cbbd4743":4.81,"cd708ccc":1.78,"ce416803":7.45,"ceaa00c9":2.72,"d44efdec":5.88,"d4a0a213":1.1,"d6b35ad1":4.63,"da93c314":3.09,"de3d0088":4.52,"df2dc8e1":2.38,"dfcd78c3":2.07,"e438703a":3.79,"e75528f3":5.96,"e78cdda6":5.31,"e7d98f9c":6.72,"e8129886":4.63,"e8fadb12":4.94,"e9b7833c":5.28,"f054c185":4.34,"f21fdb35":3.87,"f6a413f5":3.22,"f8024c34":0.95,"f9d4e465":5.91}/*CBV-END*/;
 const CB={dir:'assets/voice/cb/',el:{},buf:{},cur:null,n:0};
 function cbHash(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)>>>0;return ('0000000'+h.toString(16)).slice(-8)}
 function cbKey(who,txt){const w=who.replace('📞 ',''),hero=w==='Raju'||(typeof PC!=='undefined'&&PC&&w===PC.name);
@@ -3212,17 +3234,17 @@ function greet(){const h=((G.hourT%24)+24)%24;const g=h<11.5?['Good morning','�
 let quality='high';
 // bloom: lower base strength and a high threshold by day, so only real light sources glow, not the whole midday frame
 const BLOOM_BASE=.28,BLOOM_THRESH_DAY=1.6,BLOOM_THRESH_NIGHT=1.10;
-function prxTop(q){const r=typeof GFX!=='undefined'?+GFX.res:1;if(r>=2)return Math.min(DPR,2);return (q==='high'?Math.min(DPR,1.5):IS_PHONE?Math.min(DPR,1):Math.min(DPR,1)*.9)*r}
+function prxTop(q){const r=typeof GFX!=='undefined'?+GFX.res:1;if(r>=2)return Math.min(DPR,2);return (q==='high'||!IS_PHONE?Math.min(DPR,1.5):Math.min(DPR,1))*r}   // a computer in performance mode keeps its pixels: it saves on multisampling instead
 // shaders are built for the lights as they are: when the sun's shadows switch on or off, every material needs new ones, so
 // build them all at that moment instead of one by one (a stall each) as things come into view
 function warmShaders(){if(G.phase!=='play')return;try{renderer.compile(scene,camera)}catch(e){console.warn('shader warm-up',e)}}
-function setQuality(q,say){const sh0=sun.castShadow;quality=q;PRX=prxTop(q);renderer.setPixelRatio(PRX);composer.setPixelRatio(PRX);onResize();
+function setQuality(q,say){const sh0=sun.castShadow;quality=q;PRX=prxTop(q);if(!IS_PHONE)setAA(q==='high'?4:0);renderer.setPixelRatio(PRX);composer.setPixelRatio(PRX);onResize();
   // 'low' used to switch the sun's shadows off altogether, and the FPS check drops to 'low' on many laptops, so the
   // whole city lost its shadows. Keep them, at a smaller map: far cheaper than losing them.
   {const want=q==='high'?(IS_PHONE?1024:2048):(IS_PHONE?512:1024);sun.castShadow=true;
    if(sun.shadow.mapSize.x!==want){sun.shadow.mapSize.set(want,want);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}
   bloom.enabled=!(IS_PHONE&&q==='low');bloom.strength=q==='high'?BLOOM_BASE:BLOOM_BASE*.8;if(say)toast(q==='high'?'High quality':'Performance mode');if(sun.castShadow!==sh0)warmShaders()}
-function onResize(){renderer.setSize(innerWidth,innerHeight,false);composer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+function onResize(){renderer.setSize(innerWidth,innerHeight,false);composer.setSize(innerWidth,innerHeight);Fxaa.uniforms.uInv.value.set(1/(innerWidth*PRX),1/(innerHeight*PRX));fxaaPass.uniforms.uInv.value.set(1/(innerWidth*PRX),1/(innerHeight*PRX));camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
   const c=$('#map'),s=$('#mapWrap').clientWidth||170;c.width=c.height=Math.round(s*Math.min(DPR,2))}
 addEventListener('resize',onResize);
 
@@ -3241,8 +3263,10 @@ function frame(now){requestAnimationFrame(frame);if(FPS_CAP&&now-last<FT_TARGET*
     // adaptive resolution: if frames keep running long, render fewer pixels; when there is room again, render more.
     // Only while the tab is really visible and drawing, so a hidden or throttled tab never changes it.
     {const fdt=now-G.prevNow,slow=FT_TARGET*1.32,fast=FT_TARGET*.84;if((typeof GFX==='undefined'||+GFX.ar)&&!document.hidden&&fdt>4&&fdt<(FPS_CAP?160:100)){G.arSlow=(G.arSlow||0)+(fdt>slow?dt:0)-(fdt<slow?dt*.5:0);G.arFast=(G.arFast||0)+(fdt<fast?dt:-dt*2);G.arSlow=Math.max(0,G.arSlow);G.arFast=Math.max(0,G.arFast);
-      const top=prxTop(quality),lo=Math.min(IS_PHONE?.5:.6,top);
-      if(G.arSlow>2.5&&PRX>lo+.01){PRX=Math.max(lo,PRX-.1);renderer.setPixelRatio(PRX);composer.setPixelRatio(PRX);onResize();G.arSlow=0;G.arFast=0}
+      const top=prxTop(quality),lo=Math.min(IS_PHONE?.5:.85,top);
+      // slow on a computer: give up multisampling first (it costs about half the frame on laptop chips and resolution only a tenth), pixels last
+      if(G.arSlow>2.5&&!IS_PHONE&&quality==='high'&&GFX.q==='auto'){setQuality('low',true);G.arSlow=0;G.arFast=0}
+      else if(G.arSlow>2.5&&PRX>lo+.01){PRX=Math.max(lo,PRX-.1);renderer.setPixelRatio(PRX);composer.setPixelRatio(PRX);onResize();G.arSlow=0;G.arFast=0}
       else if(G.arFast>6&&PRX<top-.01){PRX=Math.min(top,PRX+.1);renderer.setPixelRatio(PRX);composer.setPixelRatio(PRX);onResize();G.arFast=0}}}}
   else{player.position.set(P.x,P.y,P.z);player.rotation.y=P.h}
   if(!G.paused){updateWorld(dt);updateCamera(dt)}updateBlobs();updateAudio(dt);
@@ -4130,7 +4154,7 @@ function landmarkCards(add){for(const l of LM){if(!l.name)continue;let x=l.x,z=l
   else if(l.key==='stadium'){z=l.z+235;h=Math.PI}
   else if(l.key==='adalaj'){x=l.x+42;h=-Math.PI/2}
   else if(l.key==='cb'){x=l.x-13;h=Math.PI/2}   // inside the gate, facing the station
-  const d={amdavad:'The sign on the riverfront',manek:'Night food market',sidi:'The tree-of-life jali',kankaria:'Lake promenade and Nagina Wadi',stadium:'Motera cricket ground',adalaj:'Stepwell of 1499',cb:'Report to Inspector Rathod'}[l.key];
+  const d={amdavad:'The sign on the riverfront',manek:'Night food market',sidi:'The tree-of-life jali',kankaria:'Lake promenade and Nagina Wadi',stadium:'Motera cricket ground',adalaj:'Stepwell of 1499',cb:'Report to Inspector Vikram'}[l.key];
   add(l.name,l.guj,d,x,z,true,h)}}
 // ================= THE REAL CITY CORE =================
 // Every OpenStreetMap building and street of the old city, Kankaria, both banks and the west out to Vastrapur (map/city.json, made by
@@ -5472,7 +5496,7 @@ function busEnd(){BUSR.riding=null;BUSR.req=false;clipStop();player.visible=true
 function busRideUse(){const b=BUSR.riding;if(!b)return;if(b.state==='dwell'){alightBus();return}BUSR.req=!BUSR.req;toast(BUSR.req?'Stop requested · you get off at '+b.r.stops[b.next].name:'Staying on the bus');busInfo()}
 
 // ================= CRIME BRANCH · KHABRI NO. 1 (the story) =================
-// The game opens on the Ahmedabad Crime Branch station in Jamalpur. Inspector Rathod and Constable Popat talk through three
+// The game opens on the Ahmedabad Crime Branch station in Jamalpur. Inspector Vikram and Constable Popat talk through three
 // open cases, then send for the hero, who becomes their informer (khabri). Three levels of three missions each:
 //   Level 1 · Bullet Gang (bike thieves)   Level 2 · Manjha Mafia (banned glass kite string)   Level 3 · Murti Chor (a stolen idol)
 // A mission is a list of legs. Leg kinds: talk (walk up, use), call (a scene that starts by itself: a phone call, or someone
@@ -5485,7 +5509,7 @@ const NP={},SA={},MISS=[];   // story people, anchors (places) and missions
 const LV={1:{name:'Bullet Gang',guj:'બુલેટ ગેંગ',who:'Bullet Bablu',crime:'Bike chor',reward:15000,file:'14 stolen bikes recovered'},
   2:{name:'Manjha Mafia',guj:'માંજા માફિયા',who:'Firki Bhai',crime:'Kaanch ka manjha',reward:30000,file:'50 crates of banned manjha seized'},
   3:{name:'Murti Chor',guj:'મૂર્તિ ચોર',who:'Seth Dhanraj',crime:'Murti smuggler',reward:50000,file:'The 400-year-old murti is back in its mandir'}};
-const SNAME={insp:'Inspector Rathod',popat:'Constable Popat',chhotu:'Chhotu',bablu:'Bullet Bablu',rasik:'Rasikbhai',firki:'Firki Bhai',pujari:'Pujari ji',seth:'Seth Dhanraj',chela:'Driver'};
+const SNAME={insp:'Inspector Vikram',popat:'Constable Popat',chhotu:'Chhotu',bablu:'Bullet Bablu',rasik:'Rasikbhai',firki:'Firki Bhai',pujari:'Pujari ji',seth:'Seth Dhanraj',chela:'Driver'};
 
 // ---------- what the station and the props are drawn with ----------
 function cbSignTex(guj){const c=mk(1024,128),g=c.getContext('2d');
@@ -5514,52 +5538,239 @@ function cbWanted(){if(!cbWantedC){cbWantedC=mk(1024,512);cbWantedT=new T.Canvas
   cbWantedT.needsUpdate=true;return cbWantedT}
 const stCol=(x0,x1,z0,z1,top)=>RF.addCol({x0,x1,z0,z1,top:RF.W.CITY_Y+top});   // a box collider, riverfront-local, height above the street
 
+// ================= POLICE IN UNIFORM =================
+/* Every police officer near you is drawn as one of the realistic characters (the same bodies as the hero) in a khaki uniform: peaked
+   cap, rank on the shoulder straps, leather belt with a brass buckle, name plate. The light figure still does all the deciding (where
+   he stands, walks and rides); this body hangs on it and copies what it is doing: gait() and poseRide() leave a note each frame.
+   Far away, on phones, and until the character file has arrived, the light figure is drawn as before. */
+const COPS=[];
+function copMark(H,o){if(H&&!H.cop){H.cop=Object.assign({rank:0,seed:3+COPS.length*7},o||{});COPS.push(H)}return H}
+// the suit's cloth re-dyed: every pixel keeps its light and shade, so the folds, seams, pockets and buttons stay
+function copDye(mat,rgb,pw){const mm=mat.clone(),im=mat.map&&mat.map.image;mm.name='police_khaki';if(!im){mm.color.setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255).convertSRGBToLinear();return mm}
+  const w=im.width,h=im.height,c=mk(w,h),g=c.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(0,0,w,h),a=d.data;
+  // each pixel is lit against the average of its own neighbourhood (a small blurred copy), so a dark trouser and a light shirt come out the same khaki
+  const sm=mk(48,48);sm.getContext('2d').drawImage(im,0,0,48,48);const bl=mk(w,h),bg=bl.getContext('2d');bg.imageSmoothingEnabled=true;bg.drawImage(sm,0,0,w,h);const q=bg.getImageData(0,0,w,h).data;
+  for(let i=0;i<a.length;i+=4){const l=a[i]*.299+a[i+1]*.587+a[i+2]*.114,m=Math.max(10,q[i]*.299+q[i+1]*.587+q[i+2]*.114),f=clamp(Math.pow(l/m,pw),.62,1.3);a[i]=Math.min(255,rgb[0]*f);a[i+1]=Math.min(255,rgb[1]*f);a[i+2]=Math.min(255,rgb[2]*f)}
+  g.putImageData(d,0,0);const t=new T.CanvasTexture(c);t.flipY=mat.map.flipY;t.encoding=mat.map.encoding;t.wrapS=mat.map.wrapS;t.wrapT=mat.map.wrapT;t.anisotropy=ANISO;mm.map=t;mm.color.setRGB(1,1,1);return mm}
+// made once: the khaki cloth, the polished shoes, and the suit measured where the belt, the name plate and the shoulder straps sit
+function copKit(mp){const t=mp.template;if(t.copKit)return t.copKit;const b=mp.byName,o=b.outfit_male_casualsuit01,sh=b.shoes_shoes01,p=o.geometry.attributes.position,K={};
+  K.cloth=copDye(o.material,[152,128,84],.55);if(sh){K.shoe=sh.material.clone();K.shoe.color.setRGB(.13,.08,.055);K.shoe.roughness=.35}
+  const N=28,R=new Float32Array(N);K.wy=.985;K.zc=.027;
+  for(let i=0;i<p.count;i++){if(Math.abs(p.getY(i)-K.wy)>.024)continue;const x=p.getX(i),z=p.getZ(i)-K.zc;if(Math.abs(x)>.3)continue;const k=Math.floor((Math.atan2(x,z)+Math.PI)/(2*Math.PI)*N)%N,r=Math.hypot(x,z);if(r>R[k])R[k]=r}
+  for(let k=0;k<N;k++)if(!R[k])R[k]=Math.max(R[(k+1)%N],R[(k+N-1)%N],.13);
+  K.waist=Array.from(R,(r,k)=>Math.max(r,(R[(k+1)%N]+R[(k+N-1)%N])/2));
+  const mxz=(x0,y0)=>{let m=-9;for(let i=0;i<p.count;i++)if(Math.abs(p.getX(i)-x0)<.03&&Math.abs(p.getY(i)-y0)<.03){const z=p.getZ(i);if(z>m)m=z}return m>-9?m:.14};
+  const top=x0=>{let m=-9,zz=0;for(let i=0;i<p.count;i++)if(Math.abs(p.getX(i)-x0)<.025){const y=p.getY(i),z=p.getZ(i);if(z>-.09&&z<.11&&y>m){m=y;zz=z}}return m>-9?[m,zz]:[1.45,.01]};
+  K.sh=[top(.11),top(.155),top(.2)];
+  K.ch={};for(const sx of [-1,1]){const x=sx*.085,y=1.335;K.ch[sx]={z:mxz(x,y),rx:Math.atan((mxz(x,y+.03)-mxz(x,y-.03))/.06),ry:Math.atan(-(mxz(x+.03,y)-mxz(x-.03,y))/.06)}}
+  return t.copKit=K}
+// cap, shoulder straps, belt, name plate: built in the body's rest pose, then each piece is handed to the bone that carries it
+function copGear(mp,c){const K=copKit(mp),b=mp.byName,root=mp.root,B={},v=new T.Vector3();root.updateMatrixWorld(true);
+  const add=(bone,k,geo,col,m)=>{(B[bone]||(B[bone]=new Builder())).add(k,geo,col,m)};
+  b.head.getWorldPosition(v);root.worldToLocal(v);
+  const KH=c.traffic?'#eeece4':'#9c8454',GOLD='#d8aa2e',BLK='#141110',cy=v.y+.106,cz=v.z+.006;
+  const cap=(x,y,z,rx,sx,sy,sz)=>M4(0,cy,cz,-.09,0,0).multiply(M4(x,y,z,rx||0,0,0,sx||1,sy||1,sz||1));
+  add('head','c',new T.CylinderGeometry(1,1,.05,28),c.traffic?'#1d3a7c':'#1d1712',cap(0,0,0,0,.097,1,.113));               // the band
+  add('head','c',new T.CylinderGeometry(1.25,1,.044,28),KH,cap(0,.047,0,0,.097,1,.113));                                  // the crown flares out
+  add('head','c',new T.SphereGeometry(1,28,8,0,Math.PI*2,0,Math.PI/2),KH,cap(0,.069,0,0,.1212,.026,.1412));                 // and is gently domed
+  add('head','c',new T.CylinderGeometry(1.27,1.27,.008,28),c.traffic?'#d9d6cc':'#8a7449',cap(0,.068,0,0,.097,1,.113));     // the piped edge
+  add('head','g',new T.CylinderGeometry(1,1,.008,22,1,false,-1.15,2.3),'#0b0b0c',cap(0,.012,0,.3,.094,1,.185));            // the peak
+  add('head','g',new T.CylinderGeometry(.019,.019,.008,14),GOLD,cap(0,.042,.122,Math.PI/2-.12));                           // the badge
+  add('head','g',new T.BoxGeometry(.2,.007,.006),c.rank>=3?GOLD:'#2a221a',cap(0,-.016,.111,0,.5,1,1));                    // chin strap over the peak
+  // shoulder straps with a button and the stars of rank
+  const y0=K.sh[0][0],y1=K.sh[2][0],a=Math.atan2(y1-y0,.09);
+  for(const sx of [1,-1]){const bone=sx>0?'clavicle_l':'clavicle_r',m=M4(sx*.155,(y0+y1)/2+.007,K.sh[1][1]+.004,0,0,sx*a);
+    add(bone,'c',new T.BoxGeometry(.1,.011,.048),'#8a7447',m);add(bone,'g',new T.CylinderGeometry(.0055,.0055,.006,8),GOLD,m.clone().multiply(M4(-sx*.04,.008,0)));
+    for(let i=0;i<c.rank;i++)add(bone,'g',new T.CylinderGeometry(.008,.008,.006,5),'#ecc650',m.clone().multiply(M4(sx*(.034-i*.021),.008,0)));
+    if(!c.rank)add(bone,'c',new T.BoxGeometry(.03,.012,.05),'#1d3a7c',m.clone().multiply(M4(sx*.03,.001,0)))}
+  // the belt follows the real outline of the waist, so cloth never shows through it
+  {const R=K.waist,N=R.length,pos=[],nor=[],h=.021,pad=.006;
+    for(let k=0;k<N;k++){const a0=(k+.5)/N*2*Math.PI-Math.PI,a1=(k+1.5)/N*2*Math.PI-Math.PI,r0=R[k]+pad,r1=R[(k+1)%N]+pad,x0=Math.sin(a0)*r0,z0=Math.cos(a0)*r0,x1=Math.sin(a1)*r1,z1=Math.cos(a1)*r1;
+      pos.push(x0,-h,z0,x1,-h,z1,x1,h,z1,x0,-h,z0,x1,h,z1,x0,h,z0);for(const q of [[x0,z0],[x1,z1],[x1,z1],[x0,z0],[x1,z1],[x0,z0]]){const l=Math.hypot(q[0],q[1])||1;nor.push(q[0]/l,0,q[1]/l)}}
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new T.Float32BufferAttribute(nor,3));
+    add('pelvis','g',geo,BLK,M4(0,K.wy,K.zc));const fr=R[N>>1]+pad,sd=R[Math.round(N*.25)]+pad;
+    add('pelvis','g',new T.BoxGeometry(.05,.04,.012),GOLD,M4(0,K.wy,K.zc+fr+.004));add('pelvis','g',new T.BoxGeometry(.03,.024,.014),'#8a6a1c',M4(0,K.wy,K.zc+fr+.005));
+    if(c.rank>=1)add('pelvis','g',new T.BoxGeometry(.045,.15,.085),BLK,M4(-(sd+.018),K.wy-.075,K.zc-.01,0,0,-.08))}   // holster on the right hip
+  // name plate on the right of the chest, medal ribbons on the left for the senior ranks
+  {const r=K.ch[-1];add('spine_03','g',new T.BoxGeometry(.056,.014,.004),'#0e0e10',M4(-.085,1.335,r.z+.003,r.rx,r.ry,0));add('spine_03','c',new T.BoxGeometry(.04,.003,.0045),'#e9e6dc',M4(-.085,1.335,r.z+.0034,r.rx,r.ry,0));
+    const l=K.ch[1];if(c.rank>=2)for(let i=0;i<3;i++)add('spine_03','c',new T.BoxGeometry(.017,.012,.004),['#b3261e','#e8e2d0','#1d3a7c'][i],M4(.068+i*.017,1.34,l.z+.003,l.rx,l.ry,0))}
+  for(const bone in B){if(!b[bone])continue;const grp=new T.Group();for(const [k,mat] of [['c',VC],['g',VCG]]){const m=B[bone].mesh(k,mat);if(m)grp.add(m)}root.add(grp);root.updateMatrixWorld(true);b[bone].attach(grp)}}
+function copBody(H){const c=H.cop;try{
+    const mp=MPLIB.create({sex:'male',seed:c.seed,look:{face:c.face||'Square',skin:c.skin||'Brown',hair:c.hair||'short02',hair_color:c.grey?'Grey':'Black',brows:'eyebrow004',eyes:'brown',lashes:'eyelashes01',outfit:'male_casualsuit01',top:null,bottom:null,shoes:'shoes01',hat:null}});
+    mp.ai=false;const K=copKit(mp),b=mp.byName;b.outfit_male_casualsuit01.material=K.cloth;if(b.shoes_shoes01&&K.shoe)b.shoes_shoes01.material=K.shoe;
+    mp.root.traverse(o=>{if(!o.isMesh)return;o.castShadow=!/brows|lashes|eyes/.test(o.name);const d=o.morphTargetDictionary;if(d&&d.hat_fedora01!==undefined&&/^hair/.test(o.name)&&o.morphTargetInfluences)o.morphTargetInfluences[d.hat_fedora01]=1});   /* hair sits down under the cap */
+    copGear(mp,c);c.old=[];H.root.traverse(o=>{if(o.isMesh)c.old.push(o)});
+    const s=H.root.scale.x||1;mp.root.scale.setScalar(clamp(s,.98,1.06)/s);H.root.add(mp.root);c.mp=mp
+  }catch(e){c.bad=true;console.warn('police body failed, keeping the light figure',e)}}
+function copHands(m,veh){const G2=GRIPS.bike,b=m.byName;if(!b.hand_l||!b.hand_r||!b.upperarm_l)return;_hInv.copy(veh.matrixWorld).invert();
+  for(const [sd,gi,sx] of [['l',1,1],['r',0,-1]]){const g=G2[gi],A=b['upperarm_'+sd];veh.localToWorld(_hT.set(g[0],g[1],g[2]));
+    const pole=A.getWorldPosition(new T.Vector3()).applyMatrix4(_hInv).add(new T.Vector3(sx*.6,-.5,-.3)).applyMatrix4(veh.matrixWorld);
+    mpTwoBone(A,b['lowerarm_'+sd],b['hand_'+sd],_hT.clone(),pole)}}
+function updateCops(dt){if(!COPS.length)return;const lib=!IS_PHONE&&MPLIB&&MPLIB.templates&&MPLIB.templates.male,near=[];
+  if(lib)for(const H of COPS){if(!H.root.visible||H.cop.bad)continue;const d=Math.hypot(P.x-H.root.position.x,P.z-H.root.position.z);if(d<(H.cop.on?80:70))near.push([d,H])}
+  near.sort((a,b)=>a[0]-b[0]);if(near.length>4)near.length=4;let made=false;   // the four nearest officers get the full body
+  for(const H of COPS){const c=H.cop;let on=false;for(const q of near)if(q[1]===H)on=true;
+    if(on&&!c.mp&&!c.bad&&!made){made=true;copBody(H)}   // one new body a frame at most
+    on=on&&!!c.mp;if(c.mp&&c.on!==on){c.on=on;c.mp.root.visible=on;if(!on)for(const o of c.old)o.visible=true}
+    if(!on)continue;for(const o of c.old)o.visible=false;
+    const mp=c.mp,s=H.root.scale.x||1,ride=G.time-(H.rideT===undefined?-9:H.rideT)<.15;
+    if(ride){mp.root.position.set(0,.70/s,-.03/s);mp.play('Ride',.2);mp.mixer.update(dt);if(H.rideVeh){H.root.updateMatrixWorld(true);copHands(mp,H.rideVeh)}}
+    else{mp.root.position.set(0,0,0);const v=G.time-(H.gvT===undefined?-9:H.gvT)<.15?H.gv||0:0,cs=mp.clipSpeed;
+      if(H.wave)mp.play('Wave',.25);else if(v<.25)mp.play(H.talk>0?'Talk':'Idle',.3);else if(v<(mp.curName==='Run'?2.1:2.6))mp.play('Walk',.2,clamp(v/cs.Walk,.5,2.2));else mp.play('Run',.2,clamp(v/cs.Run,.6,2.2));
+      mp.mixer.update(dt)}}}
+
+// shiny vertex-coloured material (glass, brass, polished leather) beside the matt VC one
+const VCG=new T.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.55});
+// floors and the lines painted on them: drawn ahead of any ground sheet beneath (see buildStation)
+const VCF=new T.MeshStandardMaterial({vertexColors:true,roughness:.9,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-12}),VCL=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-20});
+// lamps: bright at night, a soft cream by day (the same rule as the car lamps)
+const LAMPM=new T.MeshBasicMaterial({vertexColors:true});tintGlows.push({m:LAMPM,b:C('#ffffff')});
+/* Crime Branch, Gaekwad Haveli. A two-floor sandstone block in the old Ahmedabad style: pilasters and arched first-floor windows, a
+   columned porch with a balcony over it, a domed tower with corner chhatris, a walled and railed compound with a signed gate, boom
+   barrier and sentry box, a paved forecourt with a flag, lamps, trees and a marked police car. Everything is one merged mesh per
+   material. Colliders are the same boxes as before, so every story position still works. */
 function buildStation(){
   const CX=276,CZ=700,g=new T.Group();g.position.set(RFX+CX,0,RFZ+CZ);
   const bd=new Builder();
-  const box=(w,h,d,col,lx,y,lz,ry)=>bd.add('c',new T.BoxGeometry(w,h,d),col,M4(lx-CX,y,lz-CZ,0,ry||0,0));
-  const tube=(r,h,col,lx,y,lz,seg)=>bd.add('c',new T.CylinderGeometry(r,r,h,seg||10),col,M4(lx-CX,y,lz-CZ));
-  const CREAM='#efe4c8',TRIM='#f8f2e2',RED='#9c2f25',BLUE='#1f3f8a',STONE='#8e8679',GLASS='#27333f';
-  // ground: a paved forecourt, and the drive out to the Jamalpur road
-  box(56,.06,64,'#b9b0a0',276,0,700);box(13,.05,12,'#5d5b58',241.5,0,700);
-  // compound wall, with the gate in the middle of the west side
-  const wall=(x0,x1,z0,z1)=>{const w=Math.max(.5,x1-x0),d=Math.max(.5,z1-z0),mx=(x0+x1)/2,mz=(z0+z1)/2;
-    box(w,2.1,d,'#e9dfc8',mx,1.05,mz);box(w+.1,.16,d+.1,BLUE,mx,2.18,mz);box(w+.1,.16,d+.1,RED,mx,2.34,mz);
+  const box=(w,h,d,col,lx,y,lz,ry,k)=>bd.add(k||'c',new T.BoxGeometry(w,h,d),col,M4(lx-CX,y,lz-CZ,0,ry||0,0));
+  const tube=(r,h,col,lx,y,lz,seg,r2,k)=>bd.add(k||'c',new T.CylinderGeometry(r2===undefined?r:r2,r,h,seg||10),col,M4(lx-CX,y,lz-CZ));
+  const ball=(r,col,lx,y,lz,k)=>bd.add(k||'c',new T.SphereGeometry(r,10,8),col,M4(lx-CX,y,lz-CZ));
+  const pyr=(w,h,col,lx,y,lz)=>bd.add('c',new T.ConeGeometry(w*.7071,h,4),col,M4(lx-CX,y,lz-CZ,0,Math.PI/4,0));
+  const WALL='#d8c49a',WALL2='#cdb88c',TRIM='#f0e6cf',RED='#8c2b22',BLUE='#1d3a7c',STONE='#857d70',ROOF='#c7b891',GLASS='#1a2836',WOOD='#5a3a24',IRON='#24272c',GOLD='#c9a23a',LAMP='#ffe2b0';
+  // ---- ground: paved forecourt with joints, a tarred drive from the gate to the porch, parking bays ----
+  /* The plot's own ground sheet is drawn with a depth bias towards the camera, so from a few metres off it showed through anything lying on it:
+     the drive was tar only near your feet. The forecourt's floor and its painted lines are drawn with a stronger bias, lines over floor. */
+  const fl=(w,h,d,col,lx,y,lz)=>box(w,h,d,col,lx,y,lz,0,'f'),ln=(w,h,d,col,lx,y,lz)=>box(w,h,d,col,lx,y,lz,0,'m');
+  const PAVE='#a39a8c',JOINT='#8b8376';fl(56,.06,26.5,PAVE,276,0,681.25);fl(56,.06,26.5,PAVE,276,0,718.75);fl(32,.06,11,PAVE,288,0,700);   // laid round the drive, not under it
+  for(let x=252;x<304;x+=4){if(x>272)ln(.07,.07,64,JOINT,x,0,700);else{ln(.07,.07,26.5,JOINT,x,0,681.25);ln(.07,.07,26.5,JOINT,x,0,718.75)}}
+  for(let z=672;z<732;z+=4){if(z<694.5||z>705.5)ln(56,.07,.07,JOINT,276,0,z);else ln(32,.07,.07,JOINT,288,0,z)}
+  fl(13,.05,12,'#55534f',241.5,0,700);fl(24,.06,11,'#55534f',260,0,700);ln(24,.1,.18,'#e9e4d6',260,0,694.5);ln(24,.1,.18,'#e9e4d6',260,0,705.5);
+  for(let x=250;x<271;x+=3)ln(1.5,.09,.14,'#e0b32e',x,0,700);
+  for(const z of [711.6,714.3,717,719.7,722.4])ln(5.6,.09,.12,'#eeeae0',255.6,0,z);ln(.12,.09,10.9,'#eeeae0',258.4,0,717);   // car bays
+  for(const z of [681.4,683.5,685.6])ln(2.6,.09,.1,'#eeeae0',254.6,0,z);                                                      // bike bays
+  // ---- compound wall: dwarf wall, piers with caps, iron railing; the gate is in the middle of the west side ----
+  const wall=(x0,x1,z0,z1,bars)=>{const w=Math.max(.42,x1-x0),d=Math.max(.42,z1-z0),mx=(x0+x1)/2,mz=(z0+z1)/2,L=Math.max(x1-x0,z1-z0),ax=x1-x0>z1-z0;
+    box(w+.16,.3,d+.16,STONE,mx,.15,mz);box(w,1.25,d,WALL,mx,.9,mz);box(w+.12,.1,d+.12,BLUE,mx,1.55,mz);box(w+.12,.08,d+.12,RED,mx,1.64,mz);box(w+.2,.1,d+.2,TRIM,mx,1.73,mz);
+    const n=Math.max(1,Math.round(L/4));for(let i=0;i<=n;i++){const t=i/n,px=ax?x0+(x1-x0)*t:mx,pz=ax?mz:z0+(z1-z0)*t;
+      box(.62,2.45,.62,WALL2,px,1.225,pz);box(.76,.12,.76,TRIM,px,2.5,pz);pyr(.7,.34,RED,px,2.73,pz)}
+    if(bars){box(ax?w:.06,.07,ax?.06:d,IRON,mx,2.3,mz);box(ax?w:.06,.05,ax?.06:d,IRON,mx,1.92,mz);
+      const m=Math.round(L/.3);for(let i=1;i<m;i++){const t=i/m;box(.035,.62,.035,IRON,ax?x0+(x1-x0)*t:mx,2.06,ax?mz:z0+(z1-z0)*t)}}
     stCol(Math.min(x0,mx-.5),Math.max(x1,mx+.5),Math.min(z0,mz-.5),Math.max(z1,mz+.5),2.4)};
-  wall(248,304,668,668);wall(248,304,732,732);wall(304,304,668,732);wall(248,248,668,692);wall(248,248,708,732);
-  for(const z of [692.4,707.6]){box(1.3,4.3,1.3,'#e9dfc8',248,2.15,z);box(1.4,.3,1.4,BLUE,248,3.2,z);box(1.4,.3,1.4,RED,248,3.5,z);stCol(247.3,248.7,z-.7,z+.7,4.3)}
-  box(1.1,1.8,16.6,'#e9dfc8',248,4.9,700);box(1.3,.14,16.8,RED,248,5.87,700);
-  cbPlane(cbSignTex(false),13,1.62,-28.57,4.9,0,-Math.PI/2,g);
-  for(const z of [689.6,710.4]){box(.16,1.0,2.2,'#f2c21a',245.4,.6,z);box(.18,.2,2.24,'#1c1c1c',245.4,.75,z)}   // barricades by the gate
-  box(1.7,2.5,1.7,BLUE,251.2,1.25,711.2);box(2.1,.16,2.1,RED,251.2,2.58,711.2);stCol(250.3,252.1,710.3,712.1,2.6);   // the sentry's chowki
-  // the main block, two floors, with a portico and a small domed tower: the old haveli look
-  box(16.6,.5,48.6,STONE,292,.25,700);box(16,8,48,CREAM,292,4.5,700);box(16.12,.26,48.12,RED,292,4.62,700);box(16.5,.5,48.5,'#d9ccae',292,8.75,700);
+  wall(248,304,668,668,true);wall(248,304,732,732,true);wall(304,304,668,732,false);wall(248,248,668,692,true);wall(248,248,708,732,true);
+  // the gate: two tall piers with lamps, a signed beam across, a raised boom, barricades and cones outside
+  for(const z of [692.4,707.6]){box(1.6,.5,1.6,STONE,248,.25,z);box(1.3,5.3,1.3,WALL,248,3.15,z);box(.08,3.2,.7,WALL2,247.33,2.9,z);box(.08,3.2,.7,WALL2,248.67,2.9,z);
+    box(1.5,.16,1.5,TRIM,248,4.1,z);box(1.56,.22,1.56,TRIM,248,5.9,z);box(1.72,.12,1.72,RED,248,6.07,z);box(.5,.3,.5,TRIM,248,6.28,z);
+    tube(.05,.3,IRON,248,6.55,z,6);box(.34,.44,.34,LAMP,248,6.9,z,0,'l');pyr(.5,.22,IRON,248,7.23,z);stCol(247.3,248.7,z-.7,z+.7,4.3)}
+  box(1.0,1.9,14.2,BLUE,248,4.95,700);box(1.14,.14,14.3,TRIM,248,3.95,700);box(1.14,.14,14.3,TRIM,248,5.95,700);box(1.24,.1,14.4,RED,248,6.07,700);
+  cbPlane(cbSignTex(false),13,1.62,-28.52,4.95,0,-Math.PI/2,g);cbPlane(cbSignTex(true),13,1.62,-27.48,4.95,0,Math.PI/2,g);
+  {const bz=693.5,bx=249.6;box(.5,1.15,.5,'#e7e2d6',bx,.575,bz);box(.56,.1,.56,RED,bx,1.2,bz);stCol(bx-.3,bx+.3,bz-.3,bz+.3,1.2);   // boom barrier, lifted
+    for(let i=0;i<7;i++)bd.add('c',new T.BoxGeometry(.1,.1,.9),i%2?'#f2f0ea':'#c9302a',M4(bx-CX,1.05+Math.sin(1.25)*(.45+i*.9),bz-CZ+Math.cos(1.25)*(.45+i*.9),-1.25,0,0));
+    box(.3,.3,.5,IRON,bx,1.0,bz-.42)}
+  for(const z of [689.6,710.4]){for(const dz of [-.95,.95]){box(.06,1.15,.06,IRON,245.4,.575,z+dz);box(.5,.05,.06,IRON,245.4,.03,z+dz)}
+    box(.07,.62,2.0,'#f2c21a',245.4,.8,z);box(.075,.2,2.0,BLUE,245.4,.8,z);box(.08,.07,.07,'#d02a1e',245.36,1.02,z-.8);box(.08,.07,.07,'#d02a1e',245.36,1.02,z+.8)}
+  for(const [x,z] of [[246.6,691.2],[246.6,708.8],[250.6,708],[252.4,708]]){box(.36,.04,.36,'#22252a',x,.05,z);bd.add('c',new T.ConeGeometry(.15,.52,10),'#e8641c',M4(x-CX,.33,z-CZ));tube(.105,.09,'#f2f0ea',x,.33,z,10,.08)}
+  // the sentry's box: plinth, glazed on three sides, a pitched roof
+  {const sx=251.2,sz=711.2;box(1.9,.2,1.9,STONE,sx,.1,sz);box(1.7,1.0,1.7,BLUE,sx,.7,sz);box(1.74,.12,1.74,RED,sx,1.24,sz);
+    for(const [dx,dz] of [[-.8,-.8],[.8,-.8],[-.8,.8],[.8,.8]])box(.12,1.2,.12,'#e7e2d6',sx+dx,1.9,sz+dz);
+    box(1.5,1.0,.05,GLASS,sx,1.85,sz-.8,0,'g');box(1.5,1.0,.05,GLASS,sx,1.85,sz+.8,0,'g');box(.05,1.0,1.5,GLASS,sx-.8,1.85,sz,0,'g');
+    box(1.8,.14,1.8,'#e7e2d6',sx,2.57,sz);pyr(2.3,.75,RED,sx,3.0,sz);stCol(sx-.9,sx+.9,sz-.9,sz+.9,2.6)}
+  // ---- the main block ----
+  box(16.7,.5,48.7,STONE,292,.25,700);box(16.9,.14,48.9,'#766f63',292,.07,700);box(16,8,48,WALL,292,4.5,700);
+  box(16.3,.12,48.3,TRIM,292,4.38,700);box(16.44,.14,48.44,RED,292,4.51,700);box(16.3,.1,48.3,TRIM,292,4.63,700);   // string course between the floors
+  box(16.36,.16,48.36,TRIM,292,8.42,700);box(16.8,.2,48.8,TRIM,292,8.6,700);box(17.1,.12,49.1,RED,292,8.76,700);box(16.9,.1,48.9,ROOF,292,8.87,700);   // cornice
   stCol(284,300,676,724,8.9);
-  for(const y of [2.7,6.7])for(let k=0;k<11;k++){const z=679+k*4.2;if(y<4&&z>691&&z<709)continue;
-    box(.14,2.0,1.6,TRIM,283.95,y,z);box(.16,1.6,1.2,GLASS,283.92,y,z);box(.2,.14,1.8,RED,283.9,y-1.08,z)}
-  for(const z of [676,724])for(const y of [2.7,6.7])for(const x of [288,296]){box(1.6,2.0,.14,TRIM,x,y,z+(z<700?-.05:.05));box(1.2,1.6,.16,GLASS,x,y,z+(z<700?-.08:.08))}
-  box(5,.5,16,STONE,281.5,.25,700);box(1,.33,14,'#9a9285',278.6,.165,700);box(1,.17,14,'#a39b8d',277.7,.085,700);
+  for(let z=676.4;z<724;z+=.62)box(.16,.15,.22,TRIM,283.86,8.27,z);for(const z of [675.86,724.14])for(let x=284.4;x<300;x+=.62)box(.22,.15,.16,TRIM,x,8.27,z);   // dentils
+  // a face of the building: boxes are given by where they are along it, how high, and how far they stand out
+  const face=(alongZ,s,W0)=>(w,h,d,col,t,y,o,k)=>alongZ?box(d,h,w,col,W0+s*o,y,t,0,k):box(w,h,d,col,t,y,W0+s*o,0,k);
+  const win=(fb,t,y,arch,hood)=>{const w=1.5,h=2.0;fb(w,h,.06,GLASS,t,y,.03,'g');
+    for(const sd of [-1,1])fb(.16,h+.16,.16,TRIM,t+sd*(w/2+.08),y+.08,.08);fb(w+.5,.12,.28,TRIM,t,y-h/2-.06,.14);fb(w+.3,.08,.2,RED,t,y-h/2-.16,.1);
+    fb(.06,h,.09,TRIM,t,y,.05);fb(w,.06,.09,TRIM,t,y+h*.2,.05);
+    if(!arch)fb(w+.32,.16,.16,TRIM,t,y+h/2+.08,.08);
+    if(hood){fb(w+.8,.1,.62,RED,t,y+h/2+.44,.31);fb(w+.7,.06,.56,TRIM,t,y+h/2+.36,.28);for(const sd of [-1,1])fb(.1,.3,.4,TRIM,t+sd*(w/2+.12),y+h/2+.2,.2)}};
+  const fW=face(true,-1,284),fN=face(false,-1,676),fS=face(false,1,724);
+  for(let k=0;k<=11;k++){const z=676.9+k*4.2;fW(.55,7.9,.14,WALL2,z,4.5,.07);fW(.72,.3,.22,TRIM,z,.68,.11);fW(.72,.26,.22,TRIM,z,8.2,.11)}   // pilasters
+  for(let k=0;k<11;k++){const z=679+k*4.2;if(k!==5)win(fW,z,2.7,false,true);
+    win(fW,z,6.3,true,false);   // first floor: round-headed
+    bd.add('g',new T.CylinderGeometry(.75,.75,.06,14,1,false,0,Math.PI),GLASS,M4(283.97-CX,7.3,z-CZ,0,0,Math.PI/2));
+    bd.add('c',new T.TorusGeometry(.83,.085,6,14,Math.PI),TRIM,M4(283.9-CX,7.3,z-CZ,0,Math.PI/2,0));box(.2,.24,.2,RED,283.88,8.08,z);fW(.06,.75,.09,TRIM,z,7.67,.05)}
+  for(const x of [288,296])for(const [fb,y] of [[fN,2.7],[fN,6.5],[fS,2.7],[fS,6.5]])win(fb,x,y,false,y<4);
+  for(const [fb,z] of [[fN,676],[fS,724]])for(const x of [284.3,292,299.7]){fb(.55,7.9,.14,WALL2,x,4.5,.07)}
+  // roof: parapet with balusters along the front, plain on the sides, piers with caps; tanks and the wireless mast behind
+  box(.3,.3,48.4,TRIM,284.1,9.05,700);box(.34,.12,48.5,TRIM,284.1,9.86,700);for(let z=676.5;z<724;z+=.42)tube(.07,.6,TRIM,284.1,9.5,z,6,.05);
+  for(const z of [676.15,723.85]){box(16.3,.95,.3,WALL,292,9.37,z);box(16.4,.12,.4,TRIM,292,9.9,z)}box(.3,.95,48,WALL,299.85,9.37,700);
+  for(let k=0;k<=11;k++){const z=676.9+k*4.2;box(.5,1.15,.5,WALL2,284.1,9.47,z);box(.62,.1,.62,TRIM,284.1,10.1,z);pyr(.56,.3,RED,284.1,10.3,z)}
+  for(const [x,z] of [[297.4,683],[297.4,685.6]]){tube(.95,1.5,'#1b1d20',x,9.85,z,16);tube(.99,.08,'#2a2d31',x,10.2,z,16);tube(.99,.08,'#2a2d31',x,9.7,z,16);tube(.9,.3,'#1b1d20',x,10.75,z,16,.35);box(1.9,.2,1.9,STONE,x,9.0,z)}
+  {const mx=297,mz=715;for(const [dx,dz] of [[-.45,-.45],[.45,-.45],[-.45,.45],[.45,.45]])bd.add('c',cyl(V(mx+dx-CX,8.9,mz+dz-CZ),V(mx+dx*.25-CX,17,mz+dz*.25-CZ),.035,5),'#c9302a');
+    for(let y=10;y<17;y+=1.4){const s=.9*(1-(y-8.9)/8.1*.75);box(s,.04,s,'#e7e2d6',mx,y,mz)}tube(.02,2.2,'#d8dadc',mx,18.1,mz,5);
+    bd.add('c',new T.SphereGeometry(.5,12,6,0,Math.PI*2,0,1.1),'#d8dadc',M4(mx-.3-CX,15.2,mz-CZ,0,0,Math.PI/2+.4));box(.14,.14,.14,'#ff3524',mx,19.25,mz,0,'l')}
+  // corner chhatris: four small domed kiosks on the roof
+  for(const [x,z] of [[285.5,677.5],[285.5,722.5],[298.5,677.5],[298.5,722.5]]){box(2.0,.22,2.0,TRIM,x,9.0,z);for(const [dx,dz] of [[-.7,-.7],[.7,-.7],[-.7,.7],[.7,.7]]){tube(.1,1.6,TRIM,x+dx,9.9,z+dz,8,.085);box(.3,.1,.3,TRIM,x+dx,10.72,z+dz)}
+    box(2.3,.12,2.3,RED,x,10.83,z);box(1.9,.12,1.9,TRIM,x,10.95,z);bd.add('c',new T.SphereGeometry(.92,14,7,0,Math.PI*2,0,Math.PI/2),ROOF,M4(x-CX,11.0,z-CZ));ball(.13,GOLD,x,12.02,z,'g');tube(.02,.3,GOLD,x,12.25,z,5,.004,'g')}
+  // ---- the porch: steps with cheek walls, four columns, an entablature and a balcony that carries the name board ----
+  box(5,.5,16,STONE,281.5,.25,700);box(5.1,.06,16.1,'#9d9587',281.5,.5,700);box(1,.33,14,'#958d80',278.6,.165,700);box(1,.17,14,'#9d9587',277.7,.085,700);
+  box(1.04,.04,14.04,'#b0a898',278.6,.33,700);box(1.04,.04,14.04,'#b0a898',277.7,.17,700);
   stCol(279,284,692,708,.5);stCol(278.1,279.1,693,707,.33);stCol(277.2,278.2,693,707,.17);
-  for(const z of [693.4,697.8,702.2,706.6]){tube(.36,4.7,TRIM,279.7,2.85,z,14);box(.95,.3,.95,'#d9ccae',279.7,5.05,z);stCol(279.2,280.2,z-.5,z+.5,5.2)}
-  box(5.6,.55,16.8,'#d9ccae',281.4,5.45,700);box(.3,1.5,10.4,'#12306b',278.7,6.45,700);
-  cbPlane(cbSignTex(true),10,1.25,2.53,6.45,0,-Math.PI/2,g);
-  box(.22,3.1,2.8,'#4a3222',283.9,2.05,700);box(.26,3.3,.2,TRIM,283.88,2.15,698.5);box(.26,3.3,.2,TRIM,283.88,2.15,701.5);
-  box(9,5,9,CREAM,292,11.25,700);box(9.4,.4,9.4,'#d9ccae',292,13.9,700);
-  bd.add('c',new T.SphereGeometry(3.3,18,10,0,Math.PI*2,0,Math.PI/2),'#d9ccae',M4(292-CX,14.05,0));
-  tube(.07,4.4,'#cfd2d4',292,19.4,700,6);box(.04,.34,1.7,'#ff9933',292,21.3,700.9);box(.04,.34,1.7,'#f4f4f4',292,20.96,700.9);box(.04,.34,1.7,'#138808',292,20.62,700.9);
-  for(const y of [10.4,12.2])for(const z of [697.6,700,702.4]){box(.14,1.3,1.1,GLASS,287.45,y,z)}
-  // the forecourt: flag, jeep, wanted board, benches, planters
-  box(1.5,.4,1.5,STONE,262,.2,689);tube(.08,9,'#cfd2d4',262,4.9,689,8);box(.05,.5,2.4,'#ff9933',262,9.1,690.3);box(.05,.5,2.4,'#f4f4f4',262,8.6,690.3);box(.05,.5,2.4,'#138808',262,8.1,690.3);stCol(261.2,262.8,688.2,689.8,1.2);
-  {const jx=256,jz=716.5;box(1.95,.95,4.4,'#f4f4f1',jx,1.02,jz);box(1.85,.8,2.5,'#f4f4f1',jx,1.85,jz-.5);box(1.9,.5,2.1,GLASS,jx,1.88,jz-.5);box(1.99,.24,4.44,BLUE,jx,1.0,jz);
-    box(.55,.18,.34,'#e02626',jx-.32,2.36,jz-.5);box(.55,.18,.34,'#2456e0',jx+.32,2.36,jz-.5);box(1.6,.5,.2,'#22262a',jx,.62,jz+2.25);
-    for(const sx of [-1,1])for(const sz of [-1.45,1.45])bd.add('c',new T.CylinderGeometry(.43,.43,.32,14),'#16181a',M4(jx+sx*.92-CX,.43,jz+sz-CZ,0,0,Math.PI/2));
-    const pt=cbTextTex('POLICE','પોલીસ','#f4f4f1','#12306b');cbPlane(pt,1.7,.42,jx-.985-CX,1.38,jz+.9-CZ,-Math.PI/2,g);cbPlane(pt,1.7,.42,jx+.985-CX,1.38,jz+.9-CZ,Math.PI/2,g);
-    stCol(jx-1.1,jx+1.1,jz-2.3,jz+2.3,2.3)}
-  for(const z of [712.4,716.6]){tube(.07,3.5,'#5a4630',266,1.75,z,6)}box(.14,2.5,4.5,'#5a4630',266.05,2.25,714.5);
+  for(const z of [692.5,707.5]){box(2.1,.8,.5,WALL,278.2,.4,z);box(2.2,.1,.6,TRIM,278.2,.85,z);box(.6,.5,.6,WALL2,277.3,1.15,z);box(.7,.08,.7,TRIM,277.3,1.44,z);box(.3,.38,.3,LAMP,277.3,1.67,z,0,'l');pyr(.44,.2,IRON,277.3,1.96,z);stCol(277.1,279.3,z-.28,z+.28,1)}
+  for(const z of [693.4,697.8,702.2,706.6]){box(.98,.34,.98,TRIM,279.7,.67,z);tube(.47,.14,TRIM,279.7,.91,z,16);tube(.37,3.72,TRIM,279.7,2.84,z,18,.31);tube(.34,.1,TRIM,279.7,4.75,z,16);
+    tube(.31,.3,TRIM,279.7,4.95,z,16,.47);box(1.0,.16,1.0,TRIM,279.7,5.14,z);stCol(279.2,280.2,z-.5,z+.5,5.2)}
+  for(const z of [693.4,706.6]){fW(.9,4.4,.2,WALL2,z,2.9,.1);fW(1.0,.3,.26,TRIM,z,.68,.13);fW(1.0,.26,.26,TRIM,z,5.05,.13)}   // the pilasters that answer the end columns
+  box(5.5,.3,16.7,TRIM,281.45,5.37,700);box(5.4,.42,16.6,WALL,281.4,5.73,700);box(5.9,.16,17.1,TRIM,281.5,6.02,700);box(6.0,.08,17.2,RED,281.5,6.14,700);
+  for(let z=692.2;z<708;z+=1.1)box(.1,.26,.3,TRIM,278.68,5.73,z);
+  box(.22,1.62,10.7,'#12306b',278.68,7.02,700);box(.26,.1,10.9,GOLD,278.68,7.86,700,0,'g');box(.26,.1,10.9,GOLD,278.68,6.2,700,0,'g');
+  cbPlane(cbSignTex(true),10.2,1.28,2.56,7.02,0,-Math.PI/2,g);
+  const rail=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0),n=Math.max(2,Math.round(L/.4)),ax=Math.abs(x1-x0)>Math.abs(z1-z0),mx=(x0+x1)/2,mz=(z0+z1)/2;
+    box(ax?L:.24,.1,ax?.24:L,TRIM,mx,7.1,mz);box(ax?L:.2,.08,ax?.2:L,TRIM,mx,6.24,mz);for(let i=0;i<=n;i++){const t=i/n;tube(.065,.78,TRIM,x0+(x1-x0)*t,6.67,z0+(z1-z0)*t,6,.045)}};
+  rail(278.7,692,278.7,694.5);rail(278.7,705.5,278.7,708);rail(278.9,691.85,283.9,691.85);rail(278.9,708.15,283.9,708.15);
+  for(const [x,z] of [[278.7,691.85],[278.7,708.15],[278.7,694.6],[278.7,705.4]]){box(.4,1.05,.4,WALL2,x,6.7,z);box(.5,.1,.5,TRIM,x,7.27,z);ball(.17,TRIM,x,7.47,z)}
+  tube(.02,1.0,IRON,281.4,4.7,700,5);box(.42,.55,.42,LAMP,281.4,4.0,700,0,'l');pyr(.6,.24,IRON,281.4,4.38,700);box(.5,.05,.5,IRON,281.4,3.71,700);   // the porch lantern
+  // the door: wooden double doors with panels and brass, a fanlight over them, lamps and an enquiry board beside
+  box(.16,3.2,2.9,'#2a1a10',283.95,2.1,700);for(const sd of [-1,1]){const z=700+sd*.72;box(.2,3.06,1.36,WOOD,283.9,2.05,z);for(const y of [1.05,2.05,3.0])box(.24,y>2.5?.62:.74,1.0,'#6b4630',283.89,y,z);
+    box(.26,.3,1.36,GOLD,283.88,.68,z,0,'g');tube(.022,.5,GOLD,283.74,2.05,700+sd*.16,6,undefined,'g');box(.34,3.5,.3,TRIM,283.86,2.25,700+sd*1.6);box(.4,.3,.38,TRIM,283.84,.66,700+sd*1.6);
+    box(.12,.3,.12,IRON,283.82,3.05,700+sd*2.3);box(.26,.4,.26,LAMP,283.7,2.92,700+sd*2.3,0,'l');pyr(.36,.16,IRON,283.7,3.22,700+sd*2.3)}
+  box(.36,.2,3.56,TRIM,283.85,3.66,700);bd.add('g',new T.CylinderGeometry(1.25,1.25,.08,18,1,false,0,Math.PI),GLASS,M4(283.94-CX,3.76,0,0,0,Math.PI/2));
+  bd.add('c',new T.TorusGeometry(1.34,.11,6,18,Math.PI),TRIM,M4(283.86-CX,3.76,0,0,Math.PI/2,0));box(.3,.32,.3,RED,283.84,5.04,700);
+  for(const a of [.52,1.05,1.57,2.09,2.62])bd.add('c',new T.BoxGeometry(.07,1.25,.05),TRIM,M4(283.9-CX,3.76+Math.sin(a)*.625,Math.cos(a)*.625,a-Math.PI/2,0,0));
+  cbPlane(cbTextTex('ENQUIRY','પૂછપરછ','#12306b','#ffffff'),1.6,.4,283.83-CX,2.3,696.4-CZ,-Math.PI/2,g);box(.06,.5,1.72,GOLD,283.9,2.3,696.4,0,'g');
+  // ---- the tower: a square stage with round-headed openings, an eight-sided drum, a ribbed dome, the flag ----
+  box(8.4,4.6,8.4,WALL,292,11.2,700);for(const [dx,dz] of [[-4.2,-4.2],[4.2,-4.2],[-4.2,4.2],[4.2,4.2]])box(.7,4.6,.7,WALL2,292+dx,11.2,700+dz);
+  box(8.9,.16,8.9,TRIM,292,13.5,700);box(9.3,.2,9.3,TRIM,292,13.68,700);box(9.5,.1,9.5,RED,292,13.83,700);
+  for(let t=-4;t<=4.01;t+=.5){box(.16,.15,.2,TRIM,287.66,13.35,700+t);box(.2,.15,.16,TRIM,292+t,13.35,695.66);box(.2,.15,.16,TRIM,292+t,13.35,704.34)}
+  for(const dz of [-2.2,0,2.2]){box(.1,1.9,1.1,GLASS,287.78,10.9,700+dz,0,'g');bd.add('g',new T.CylinderGeometry(.55,.55,.1,12,1,false,0,Math.PI),GLASS,M4(287.78-CX,11.85,dz,0,0,Math.PI/2));
+    bd.add('c',new T.TorusGeometry(.62,.07,6,12,Math.PI),TRIM,M4(287.74-CX,11.85,dz,0,Math.PI/2,0));box(.16,1.9,.1,TRIM,287.74,10.9,700+dz-.6);box(.16,1.9,.1,TRIM,287.74,10.9,700+dz+.6);box(.24,.1,1.5,TRIM,287.7,9.9,700+dz);
+    for(const [z,s] of [[695.78,-1],[704.22,1]]){box(1.1,1.9,.1,GLASS,292+dz,10.9,z,0,'g');box(1.5,.1,.24,TRIM,292+dz,9.9,z+s*.06);box(1.4,.14,.16,TRIM,292+dz,11.92,z+s*.04)}}
+  tube(3.9,1.1,WALL2,292,14.43,700,8);tube(4.05,.14,TRIM,292,15.03,700,8);tube(3.5,.2,RED,292,15.2,700,20);
+  bd.add('c',new T.LatheGeometry([[3.3,0],[3.52,.45],[3.5,1.0],[3.25,1.7],[2.7,2.4],[1.85,3.0],[.95,3.45],[.3,3.72],[0,3.8]].map(p=>new T.Vector2(p[0],p[1])),24),ROOF,M4(292-CX,15.3,0));
+  ball(.34,GOLD,292,19.3,700,'g');tube(.1,.3,GOLD,292,19.65,700,8,.05,'g');ball(.16,GOLD,292,19.9,700,'g');
+  tube(.05,3.4,'#cfd2d4',292,21.7,700,6,.035);ball(.07,GOLD,292,23.45,700,'g');box(.04,.36,1.8,'#ff9933',292,23.1,700.95);box(.04,.36,1.8,'#f4f4f4',292,22.74,700.95);box(.04,.36,1.8,'#138808',292,22.38,700.95);tube(.13,.045,'#1d3a7c',292.0,22.74,700.95,10);
+  // ---- the forecourt ----
+  tube(1.7,.22,STONE,262,.11,689,10);tube(1.2,.22,'#9d9587',262,.33,689,10);tube(.5,.5,TRIM,262,.69,689,10,.3);tube(.1,9,'#d5d8da',262,5.2,689,8,.06);ball(.13,GOLD,262,9.8,689,'g');
+  box(.05,.56,2.6,'#ff9933',262,9.3,690.4);box(.05,.56,2.6,'#f4f4f4',262,8.74,690.4);box(.05,.56,2.6,'#138808',262,8.18,690.4);tube(.2,.06,'#1d3a7c',262,8.74,690.4,12);stCol(261.2,262.8,688.2,689.8,1.2);
+  for(const [x,z,ry] of [[254,672,0],[272,672,0],[254,728,Math.PI],[272,728,Math.PI],[269.5,688.5,0],[269.5,711.5,Math.PI]]){const s=Math.cos(ry);   // lamp posts
+    tube(.16,.5,IRON,x,.25,z,8,.1);tube(.07,5.2,IRON,x,2.9,z,8,.05);box(.07,.07,1.3,IRON,x,5.5,z+s*.6);box(.3,.12,.7,IRON,x,5.46,z+s*1.25);box(.24,.06,.6,LAMP,x,5.38,z+s*1.25,0,'l');stCol(x-.2,x+.2,z-.2,z+.2,3)}
+  for(const [x,z,s] of [[260,671.6,1],[268,671.6,1.15],[278,671.4,.95],[260,728.4,1.1],[268,728.4,.95],[278,728.6,1.1]]){   // neem trees along the walls
+    tube(.24*s,3.2*s,'#5b4631',x,1.6*s,z,8,.16*s);box(1.5,.24,1.5,STONE,x,.12,z);
+    for(const [dx,dy,dz,r,c] of [[0,4.3,0,1.9,'#3d7436'],[1.1,3.7,.5,1.3,'#356a30'],[-1.0,3.8,-.5,1.35,'#47803e'],[.2,5.3,-.3,1.25,'#4a8641'],[-.4,3.6,.9,1.1,'#356a30']])
+      bd.add('c',new T.IcosahedronGeometry(r*s,1),c,M4(x+dx*s-CX,dy*s,z+dz*s-CZ,dx,dz,0,1,.82,1));stCol(x-.4,x+.4,z-.4,z+.4,3)}
+  for(const z of [712.4,716.6]){tube(.07,3.6,WOOD,266,1.8,z,6)}box(.14,2.6,4.5,WOOD,266.05,2.25,714.5);box(.9,.08,5.0,RED,265.9,3.66,714.5);box(.2,.1,4.7,WOOD,266.02,3.58,714.5);
   cbPlane(cbWanted(),4.3,2.15,266-.04-CX,2.25,714.5-CZ,-Math.PI/2,g);stCol(265.6,266.5,712.2,716.8,3.5);
-  for(const z of [686,714])for(const x of [281.2]){box(.5,.45,2.2,'#6b4a2c',x,.95,z);box(.12,.5,2.2,'#6b4a2c',x+.3,1.4,z);box(.5,.5,.14,'#3c3a38',x,.72,z-.9);box(.5,.5,.14,'#3c3a38',x,.72,z+.9)}
-  for(const z of [690.8,709.2])for(const x of [276.4,281.6]){box(1,.6,1,'#a2573a',x,.3,z);bd.add('c',new T.IcosahedronGeometry(.72,1),'#3f7d3a',M4(x-CX,1.15,z-CZ));stCol(x-.6,x+.6,z-.6,z+.6,1.2)}
-  const m=bd.mesh('c',VC);if(m)g.add(m);
+  for(const z of [686,714])for(const x of [281.2]){for(const dy of [0,.14,.28])box(.12,.1,2.2,WOOD,x-.2+dy*.9,.92+dy*.05,z);for(const dy of [1.15,1.36,1.57])box(.06,.14,2.2,WOOD,x+.32,dy,z);
+    for(const dz of [-.95,.95]){box(.56,.9,.08,IRON,x,.47,z+dz);box(.08,.9,.08,IRON,x+.32,1.2,z+dz);box(.5,.06,.1,IRON,x-.02,1.12,z+dz)}}
+  for(const z of [690.8,709.2])for(const x of [276.4,281.6]){tube(.42,.62,'#a2573a',x,.31,z,12,.58);tube(.62,.08,'#b5694a',x,.64,z,12);tube(.5,.04,'#3a2a20',x,.69,z,12);
+    bd.add('c',new T.IcosahedronGeometry(.66,1),'#3f7d3a',M4(x-CX,1.22,z-CZ));bd.add('c',new T.IcosahedronGeometry(.42,1),'#4d8c45',M4(x+.2-CX,1.68,z+.1-CZ));stCol(x-.6,x+.6,z-.6,z+.6,1.2)}
+  for(const [k,mat] of [['c',VC],['g',VCG],['l',LAMPM],['f',VCF],['m',VCL]]){const m=bd.mesh(k,mat,{cast:k==='c'||k==='g'});if(m)g.add(m)}
+  // the police car: the 4x4 in white with the blue band, POLICE on the doors and a light bar (a plain box car stands in on phones)
+  {const jx=255.6,jz=715.65,pt=cbTextTex('POLICE','પોલીસ','#f4f4f1','#12306b'),car=new T.Group();car.position.set(jx-CX,0,jz-CZ);car.rotation.y=Math.PI/2;g.add(car);stCol(jx-2.6,jx+2.6,jz-1.1,jz+1.1,2.3);   /* parked nose-in, inside its bay */
+    const cb=new Builder(),bx=(w,h,d,col,x,y,z,k)=>cb.add(k||'c',new T.BoxGeometry(w,h,d),col,M4(x,y,z));
+    const plain=()=>{bx(1.95,.95,4.4,'#f4f4f1',0,1.02,0);bx(1.85,.8,2.5,'#f4f4f1',0,1.85,-.5);bx(1.9,.5,2.1,GLASS,0,1.88,-.5,'g');bx(1.99,.24,4.44,BLUE,0,1.0,0);bx(1.6,.5,.2,'#22262a',0,.62,2.25);
+      for(const sx of [-1,1])for(const sz of [-1.45,1.45])cb.add('c',new T.CylinderGeometry(.43,.43,.32,14),'#16181a',M4(sx*.92,.43,sz,0,0,Math.PI/2));
+      bx(.55,.18,.34,'#e02626',-.32,2.36,-.5,'l');bx(.55,.18,.34,'#2456e0',.32,2.36,-.5,'l');
+      cbPlane(pt,1.7,.42,-.985,1.38,.9,-Math.PI/2,car);cbPlane(pt,1.7,.42,.985,1.38,.9,Math.PI/2,car);for(const [k,mat] of [['c',VC],['g',VCG],['l',LAMPM]]){const m=cb.mesh(k,mat);if(m)car.add(m)}};
+    if(IS_PHONE||!T.GLTFLoader)plain();
+    else new T.GLTFLoader().load('characters_vehicles_web/vehicle_suv.glb',gl=>{try{const k=kitPrep(gl.scene,'#f2f2ee');k.obj.position.z=.15;car.add(k.obj);
+        bx(1.0,.05,.3,'#22262a',0,1.87,.1);bx(.42,.13,.26,'#e02626',-.27,1.95,.1,'l');bx(.42,.13,.26,'#2456e0',.27,1.95,.1,'l');bx(.1,.11,.24,'#f2f2ee',0,1.94,.1);
+        for(const sx of [-1,1]){bx(.012,.2,3.3,BLUE,sx*.925,.98,-.1);bx(.012,.045,3.3,'#c9302a',sx*.925,.85,-.1)}
+        const pl=(sx)=>cbPlane(pt,1.15,.29,sx*.935,1.21,.25,sx*Math.PI/2,car);pl(-1);pl(1);
+        for(const [kk,mat] of [['c',VC],['l',LAMPM]]){const m=cb.mesh(kk,mat);if(m)car.add(m)}}catch(e){console.warn('police car',e);plain()}},undefined,plain)}
   // two police bikes stand ready by the wall (the same motorbike the player rides)
   if(models.bike)for(const z of [682.5,684.6]){const b=models.bike.clone(true);b.visible=true;b.position.set(254.5-CX,0,z-CZ);b.rotation.y=Math.PI/2;g.add(b)}
   lmAdd({key:'cb',name:'Crime Branch',sub:'Gaekwad Haveli · Jamalpur',guj:'ક્રાઇમ બ્રાન્ચ',x:RFX+CX,z:RFZ+CZ,r:38,vis:1300,g})}
@@ -5619,78 +5830,79 @@ function stNpc(id,a,o){const n=makeNpc(Object.assign({x:a.x,z:a.z,name:SNAME[id]
 
 // ---------- the script ----------
 const INTRO_A=[
+  ['Ek kaalpanik kahani','A work of fiction · every name, character and event in this story is made up',{est:1,mute:true,dur:4.2}],
   ['Ahmedabad Crime Branch','Gaekwad Haveli, Jamalpur · subah saadhe saat baje',{est:1,mute:true,dur:5.2}],
   ['Constable Popat','Sir! Garam fafda-jalebi. Aur saath mein... teen garam case.'],
-  ['Inspector Rathod','Popat. Pehle case. Phir jalebi.'],
+  ['Inspector Vikram','Popat. Pehle case. Phir jalebi.'],
   ['Constable Popat','Case number ek: riverfront se ek hafte mein chaudah bike gayab. Log bolte hain, Bullet Gang.'],
-  ['Inspector Rathod','Case number do?'],
+  ['Inspector Vikram','Case number do?'],
   ['Constable Popat','Uttarayan aa rahi hai, sir. Bazaar mein kaanch wala Chinese manjha bik raha hai. Banned hai, phir bhi!'],
-  ['Inspector Rathod','Aur teesra?'],
+  ['Inspector Vikram','Aur teesra?'],
   ['Constable Popat','Purane shehar ke mandir se chaar sau saal purani murti chori. Seedha upar se phone aaya hai.'],
-  ['Inspector Rathod','Teen case. Ek hafta. Hamein aisa aadmi chahiye jo Amdavad ki har gali, har pol jaanta ho.',{push:1}],
+  ['Inspector Vikram','Teen case. Ek hafta. Hamein aisa aadmi chahiye jo Amdavad ki har gali, har pol jaanta ho.',{push:1}],
   ['Constable Popat','Sir... ek ladka hai. Raju. Kitli se lekar Manek Chowk tak, sabko jaanta hai.'],
-  ['Inspector Rathod','Bulao usse.']];
+  ['Inspector Vikram','Bulao usse.']];
 const INTRO_B=[
   ['Raju','Aapne bulaya, sahab? Maine kuch nahi kiya, kasam se!'],
-  ['Inspector Rathod','Daro mat. Aaj se tum Crime Branch ke khabri ho. Khabri number one.'],
+  ['Inspector Vikram','Daro mat. Aaj se tum Crime Branch ke khabri ho. Khabri number one.'],
   ['Constable Popat','Pagaar nahi hai. Par har case pe police ki taraf se inaam milega. Aur jalebi.'],
-  ['Inspector Rathod','Pehla case: Bullet Gang. Atal Bridge ke paas Chhotu ki kitli hai. Woh sab dekhta hai.'],
-  ['Inspector Rathod','Jao, poochho. Aur Raju... kisi ko pata na chale ki tum hamare aadmi ho.']];
+  ['Inspector Vikram','Pehla case: Bullet Gang. Atal Bridge ke paas Chhotu ki kitli hai. Woh sab dekhta hai.'],
+  ['Inspector Vikram','Jao, poochho. Aur Raju... kisi ko pata na chale ki tum hamare aadmi ho.']];
 
 function buildMissionsCB(){
   const A=SA,T0=(who,txt,lines)=>({k:'talk',who,a:NP[who].home,txt,lines});
   const mission=(lvl,n,title,guj,pay,legs,o)=>MISS.push(Object.assign({lvl,n,title,guj,pay,legs},o||{}));
   // ----- Level 1 · Bullet Gang -----
   mission(1,1,'Pehli Khabar','પહેલી ખબર',1000,[
-    T0('insp','Talk to Inspector Rathod at Crime Branch',[['Inspector Rathod','Bullet Gang riverfront se bike utha rahi hai. Chhotu ki kitli Atal Bridge ke paas hai.'],['Inspector Rathod','Jao, poochho usne kya dekha.']]),
+    T0('insp','Talk to Inspector Vikram at Crime Branch',[['Inspector Vikram','Bullet Gang riverfront se bike utha rahi hai. Chhotu ki kitli Atal Bridge ke paas hai.'],['Inspector Vikram','Jao, poochho usne kya dekha.']]),
     T0('chhotu','Ask Chhotu at the kitli by Atal Bridge',[['Chhotu','Arre Raju bhai! Cutting ya special?'],['Raju','Aaj chai nahi, khabar chahiye. Riverfront se bike kaun utha raha hai?'],
       ['Chhotu','Dheere bol! Roz raat ko ek tempo aata hai. Bike le jaate hain Jamalpur ke maidan mein, neeli tirpal ke neeche.'],
       ['Chhotu','Unka boss hai Bullet Bablu. Uski bike ki awaaz se kabootar bhi udd jaate hain.'],['Raju','Thanks, Chhotu. Chai udhaar rahi.']]),
-    T0('insp','Report back to Inspector Rathod',[['Raju','Sahab, bike Jamalpur ke maidan mein hain. Neeli tirpal ke neeche. Boss ka naam Bullet Bablu.'],['Inspector Rathod','Hamari naak ke neeche! Shabaash, khabri.'],['Constable Popat','Sir, maidan toh yahan se dikhta hai... maine socha tha shaadi ka mandap hai.']])]);
+    T0('insp','Report back to Inspector Vikram',[['Raju','Sahab, bike Jamalpur ke maidan mein hain. Neeli tirpal ke neeche. Boss ka naam Bullet Bablu.'],['Inspector Vikram','Hamari naak ke neeche! Shabaash, khabri.'],['Constable Popat','Sir, maidan toh yahan se dikhta hai... maine socha tha shaadi ka mandap hai.']])]);
   mission(1,2,'Number Plate','નંબર પ્લેટ',1500,[
-    T0('insp','Talk to Inspector Rathod',[['Inspector Rathod','Bina saboot ke main kisi ko pakad nahi sakta. Un bike ki number plate ki photo chahiye.'],
-      ['Constable Popat','Ye le camera. Flash band rakhna... arre, is mein toh flash band hi nahi hota.'],['Inspector Rathod','Jaldi karna. Gang ke log kabhi bhi laut sakte hain.']]),
+    T0('insp','Talk to Inspector Vikram',[['Inspector Vikram','Bina saboot ke main kisi ko pakad nahi sakta. Un bike ki number plate ki photo chahiye.'],
+      ['Constable Popat','Ye le camera. Flash band rakhna... arre, is mein toh flash band hi nahi hota.'],['Inspector Vikram','Jaldi karna. Gang ke log kabhi bhi laut sakte hain.']]),
     {k:'go',a:A.yard,r:16,txt:'Go to the blue tarpaulin in the Jamalpur maidan'},
     {k:'photos',list:A.bikes,r:3.4,time:75,late:'The gang came back',use:'photograph the number plate',txt:'Photograph the three number plates'},
-    {k:'call',lines:[['📞 Inspector Rathod','Teeno photo mil gayi. Teeno bike chori ki hain! Wahin ruk, hum aa rahe hain.'],['Raju','Sahab... lagta hai koi aur bhi aa raha hai. Bahut awaaz wali bike pe.']]}]);
+    {k:'call',lines:[['📞 Inspector Vikram','Teeno photo mil gayi. Teeno bike chori ki hain! Wahin ruk, hum aa rahe hain.'],['Raju','Sahab... lagta hai koi aur bhi aa raha hai. Bahut awaaz wali bike pe.']]}]);
   mission(1,3,'Bullet Bablu','બુલેટ બબલુ',2500,[
     {k:'call',a:A.bablu,r:22,who:'bablu',txt:'Go back to the blue tarpaulin in the maidan',lines:[['Bullet Bablu','Oye! Meri bike ki photo? Tu hai kaun, photographer?'],['Raju','Main... number plate collector hoon. Shauk hai!'],
       ['Bullet Bablu','Collect kar ke dikha! Bablu ko aaj tak kisi ne nahi pakda.'],['📞 Constable Popat','Raju! Meri bike wahin khadi hai, le ja! Bas scratch mat lagana, EMI baaki hai!']]},
     {k:'chase',who:'bablu',veh:'bike',give:'bike',from:A.bablu,to:RL(146,-343),speed:17,far:260,rad:7.5,hold:1.2,txt:'Chase Bullet Bablu and stay on his tail',lost:'Bablu got away',
       caught:[['Bullet Bablu','Arre arre arre! Ruk ja bhai, surrender! Petrol bhi khatam hone wala tha.'],['Raju','Crime Branch, Bablu. Game over.']]},
-    T0('insp','Report to Inspector Rathod at Crime Branch',[['Inspector Rathod','Bullet Gang khatam. Chaudah bike maalikon ko wapas mil gayi.'],['Constable Popat','Aur meri bike?'],['Raju','Bas... ek chhota sa scratch hai.'],['Constable Popat','EMI!!'],
-      ['Inspector Rathod','Raju, ye lo. Crime Branch ki taraf se inaam: pandrah hazaar rupaye.']])],{end:true,cast:['bablu']});
+    T0('insp','Report to Inspector Vikram at Crime Branch',[['Inspector Vikram','Bullet Gang khatam. Chaudah bike maalikon ko wapas mil gayi.'],['Constable Popat','Aur meri bike?'],['Raju','Bas... ek chhota sa scratch hai.'],['Constable Popat','EMI!!'],
+      ['Inspector Vikram','Raju, ye lo. Crime Branch ki taraf se inaam: pandrah hazaar rupaye.']])],{end:true,cast:['bablu']});
   // ----- Level 2 · Manjha Mafia -----
   mission(2,1,'Kaanch ka Dhaaga','કાચનો દોરો',1500,[
-    T0('insp','Talk to Inspector Rathod about the next case',[['Inspector Rathod','Uttarayan paanch din door hai. Kal kaanch wale manjhe se ek bike wale ka gala kat-te kat-te bacha.'],['Constable Popat','Banned hai, sir. Phir bhi har chhat pe mil raha hai.'],
-      ['Inspector Rathod','Raju, patang bazaar jao. Lal Darwaja, Sidi Saiyyed ki jali ke paas. Rasikbhai se milo.']]),
+    T0('insp','Talk to Inspector Vikram about the next case',[['Inspector Vikram','Uttarayan paanch din door hai. Kal kaanch wale manjhe se ek bike wale ka gala kat-te kat-te bacha.'],['Constable Popat','Banned hai, sir. Phir bhi har chhat pe mil raha hai.'],
+      ['Inspector Vikram','Raju, patang bazaar jao. Lal Darwaja, Sidi Saiyyed ki jali ke paas. Rasikbhai se milo.']]),
     {k:'talk',who:'rasik',a:A.bazaar,txt:'Meet Rasikbhai at the patang bazaar by Sidi Saiyyed ni Jali',lines:[['Rasikbhai','Aavo aavo! Patang? Firki? Sab original, Amdavadi maal!'],['Raju','Kaka, kaanch wala manjha kaun bech raha hai?'],
       ['Rasikbhai','Shhh! Woh Firki Bhai ka maal hai. Uske ladke yahan sample phenk ke jaate hain.'],['Rasikbhai','Aas-paas chaar firki padi hain. Utha le, saboot hai. Par haath sambhal ke!']]},
     {k:'items',list:A.spools,txt:'Collect the banned manjha spools',say:'Banned manjha spool collected'},
-    T0('insp','Take the spools to Inspector Rathod',[['Raju','Sahab, chaar firki. Bechne wala: Firki Bhai.'],['Inspector Rathod','Ye wahi kaanch hai. Lab bhejo, Popat.'],['Constable Popat','Sir, ek main rakh loon? Chhat pe pech ladaane ke liye?'],['Inspector Rathod','Popat.'],['Constable Popat','Sorry, sir.']])],{cast:['rasik'],sets:['stallSet']});
+    T0('insp','Take the spools to Inspector Vikram',[['Raju','Sahab, chaar firki. Bechne wala: Firki Bhai.'],['Inspector Vikram','Ye wahi kaanch hai. Lab bhejo, Popat.'],['Constable Popat','Sir, ek main rakh loon? Chhat pe pech ladaane ke liye?'],['Inspector Vikram','Popat.'],['Constable Popat','Sorry, sir.']])],{cast:['rasik'],sets:['stallSet']});
   mission(2,2,'Tempo ka Peecha','ટેમ્પોનો પીછો',2000,[
-    T0('insp','Talk to Inspector Rathod',[['Inspector Rathod','Khabar pakki hai. Firki Bhai ka tempo roz Lal Darwaja se maal le ke nikalta hai.'],['Inspector Rathod','Uska peecha karo. Na zyada paas, na zyada door. Dikh gaye toh khel khatam.'],
+    T0('insp','Talk to Inspector Vikram',[['Inspector Vikram','Khabar pakki hai. Firki Bhai ka tempo roz Lal Darwaja se maal le ke nikalta hai.'],['Inspector Vikram','Uska peecha karo. Na zyada paas, na zyada door. Dikh gaye toh khel khatam.'],
       ['Constable Popat','Aur horn mat bajana! Pichhli baar maine bajaya tha... lamba kissa hai.']]),
     {k:'tail',veh:'auto',from:A.tempo,to:RL(236,1031),speed:13,close:13,far:90,txt0:'Find the tempo at Lal Darwaja, by Sidi Saiyyed ni Jali',txt:'Tail the tempo · not too close, not too far',
       seen:'They spotted you',lost:'You lost the tempo'},
-    {k:'call',lines:[['Raju','Sahab, tempo Jamalpur ke tin wale godown mein ghus gaya!'],['📞 Inspector Rathod','Wahi godown! Bablu ke maidan ke bagal mein. Hum nikal rahe hain.']]}]);
+    {k:'call',lines:[['Raju','Sahab, tempo Jamalpur ke tin wale godown mein ghus gaya!'],['📞 Inspector Vikram','Wahi godown! Bablu ke maidan ke bagal mein. Hum nikal rahe hain.']]}]);
   mission(2,3,'Godown Raid','ગોડાઉન રેડ',2500,[
-    {k:'call',lines:[['📞 Inspector Rathod','Raju, raid se pehle saboot chahiye. Bahar rakhe crate ki photo lo. Jaldi!']]},
+    {k:'call',lines:[['📞 Inspector Vikram','Raju, raid se pehle saboot chahiye. Bahar rakhe crate ki photo lo. Jaldi!']]},
     {k:'photos',list:A.crates,r:3.6,time:70,late:'They moved the crates',use:'photograph the crate',txt:'Photograph the three crates of manjha at the godown'},
     {k:'call',a:A.firki,r:30,who:'firki',txt:'Go to the tin godown in the Jamalpur maidan',lines:[['Firki Bhai','Kaun hai re? Mere godown mein selfie le raha hai?'],['Raju','Firki Bhai, smile please! Crime Branch ke liye.'],['Firki Bhai','Crime Branch?! Bhaago!!']]},
     {k:'chase',who:'firki',veh:'foot',from:A.firki,path:A.firkiRun,speed:5.0,far:120,rad:2.4,hold:.7,txt:'Run! Catch Firki Bhai before he crosses Atal Bridge',lost:'Firki Bhai got away over Atal Bridge',
       caught:[['Firki Bhai','Haaf... haaf... bas kar, bhai. Main patang udaata hoon, marathon nahi daudta.'],['Raju','Sahab, Firki Bhai pakda gaya. Thoda saans le raha hai.']]},
-    T0('insp','Report to Inspector Rathod at Crime Branch',[['Inspector Rathod','Pachaas crate kaanch ka manjha zabt. Is Uttarayan pe Amdavad ka aasmaan safe hai.'],['Constable Popat','Sir, raid mein mujhe do patang bhi mili. Saboot ke taur pe ghar le jaaun?'],['Inspector Rathod','Popat.'],
-      ['Inspector Rathod','Raju, bahut badhiya. Police ki taraf se inaam: tees hazaar rupaye.']])],{end:true,cast:['firki@2']});
+    T0('insp','Report to Inspector Vikram at Crime Branch',[['Inspector Vikram','Pachaas crate kaanch ka manjha zabt. Is Uttarayan pe Amdavad ka aasmaan safe hai.'],['Constable Popat','Sir, raid mein mujhe do patang bhi mili. Saboot ke taur pe ghar le jaaun?'],['Inspector Vikram','Popat.'],
+      ['Inspector Vikram','Raju, bahut badhiya. Police ki taraf se inaam: tees hazaar rupaye.']])],{end:true,cast:['firki@2']});
   // ----- Level 3 · Murti Chor -----
   mission(3,1,'Khaali Singhasan','ખાલી સિંહાસન',2000,[
-    T0('insp','Talk to Inspector Rathod about the last case',[['Inspector Rathod','Ab sabse bada case. Purane shehar ke mandir se chaar sau saal purani murti gayab.'],['Constable Popat','Taala toota nahi, sir. Chor ke paas chaabi thi!'],
-      ['Inspector Rathod','Manek Chowk jao. Pujari ji wahin milenge. Aankh aur kaan khule rakhna.']]),
+    T0('insp','Talk to Inspector Vikram about the last case',[['Inspector Vikram','Ab sabse bada case. Purane shehar ke mandir se chaar sau saal purani murti gayab.'],['Constable Popat','Taala toota nahi, sir. Chor ke paas chaabi thi!'],
+      ['Inspector Vikram','Manek Chowk jao. Pujari ji wahin milenge. Aankh aur kaan khule rakhna.']]),
     {k:'talk',who:'pujari',a:A.chowk,txt:'Meet Pujari ji at Manek Chowk · far: take a ride, or travel by the map',lines:[['Pujari ji','Beta, bhagwan ka singhasan khaali hai. Kal raat aarti ke baad sab theek tha.'],['Raju','Kisi pe shak hai, Pujari ji?'],
       ['Pujari ji','Ek seth roz aata tha. Murti ko aise dekhta tha jaise dukaan ka maal ho.'],['Pujari ji','Chowk mein dhoondh. Chor jaldi mein the, kuch toh gira hoga.']]},
     {k:'items',list:A.clues,txt:'Search Manek Chowk for clues'}],{cast:['pujari']});
   mission(3,2,'Kankaria Deal','કાંકરિયા ડીલ',3000,[
-    {k:'call',lines:[['Raju','Sahab, ek visiting card mila hai: Dhanraj Antiques, Kankaria.'],['📞 Inspector Rathod','Seth Dhanraj! Bada naam, bade haath. Saboot ke bina main haath nahi daal sakta.'],['📞 Inspector Rathod','Kankaria pahuncho. Murti ke saath uski photo chahiye.']]},
+    {k:'call',lines:[['Raju','Sahab, ek visiting card mila hai: Dhanraj Antiques, Kankaria.'],['📞 Inspector Vikram','Seth Dhanraj! Bada naam, bade haath. Saboot ke bina main haath nahi daal sakta.'],['📞 Inspector Vikram','Kankaria pahuncho. Murti ke saath uski photo chahiye.']]},
     {k:'go',a:A.kankGo,r:70,txt:'Go to Kankaria Lake · far: take a ride, or travel by the map'},
     {k:'photos',list:[A.kank],r:17,use:'photograph Seth Dhanraj with the murti',txt:'Find Seth Dhanraj by the lake and photograph the deal'}],{cast:['seth','chela'],sets:['murtiSet']});
   mission(3,3,'Aakhri Daud','આખરી દોડ',5000,[
@@ -5698,8 +5910,8 @@ function buildMissionsCB(){
       ['📞 Constable Popat','Raju! Gaadi le aur peecha kar! Bridge paar gaya toh haath se gaya!']]},
     {k:'chase',who:'seth',veh:'car',give:'car',from:A.kank,to:RL(146,1417),speed:20,far:300,rad:9,hold:1.2,txt:'Chase Seth Dhanraj · stop him before Sardar Bridge',lost:'Seth Dhanraj crossed Sardar Bridge',
       caught:[['Seth Dhanraj','Ruko, ruko! Gaadi ka bumper imported hai!'],['Raju','Aur murti chaar sau saal purani. Game over, Seth ji.']]},
-    T0('insp','Report to Inspector Rathod at Crime Branch',[['Inspector Rathod','Murti mandir mein wapas. Seth Dhanraj andar. Teen case, teen level, sab band.'],['Constable Popat','Sir, record hai! Ab toh jalebi banti hai.'],['Inspector Rathod','Raju. Aaj se tum sirf khabri nahi ho.'],
-      ['Inspector Rathod','Khabri... number one. Ye lo: pachaas hazaar rupaye ka inaam, aur Crime Branch ka medal.'],['Raju','Thank you, sahab! Agla case kab?'],['Constable Popat','Pehle jalebi.']])],{end:true,cast:['seth','chela'],sets:['murtiSet']})}
+    T0('insp','Report to Inspector Vikram at Crime Branch',[['Inspector Vikram','Murti mandir mein wapas. Seth Dhanraj andar. Teen case, teen level, sab band.'],['Constable Popat','Sir, record hai! Ab toh jalebi banti hai.'],['Inspector Vikram','Raju. Aaj se tum sirf khabri nahi ho.'],
+      ['Inspector Vikram','Khabri... number one. Ye lo: pachaas hazaar rupaye ka inaam, aur Crime Branch ka medal.'],['Raju','Thank you, sahab! Agla case kab?'],['Constable Popat','Pehle jalebi.']])],{end:true,cast:['seth','chela'],sets:['murtiSet']})}
 
 function buildStory(){
   if(!RF||!RF.addCol||!NAV.nodes||!PEOPLE.man)return;
@@ -5716,8 +5928,8 @@ function buildStory(){
     buildStation();buildStoryProps();
     // people: the two policemen in khaki, and everyone the cases lead to
     const khaki={top:'#b59a6a',bottom:'#b59a6a',shoes:'#2b211b',hair:'#120d09',skin:'#a8714d'};
-    stNpc('insp',SA.insp,{g:'man',look:khaki,pal:{9:'#b59a6a',12:'#120d09'},sc:1.05,ry:-Math.PI/2});if(NP.insp)stCap(NP.insp,'#a88d5c');
-    stNpc('popat',SA.popat,PEOPLE.npc_trafficcop?{g:'man',kit:'npc_trafficcop',ry:-Math.PI/2}:{g:'man',look:khaki,sc:.95,ry:-Math.PI/2});
+    stNpc('insp',SA.insp,{g:'man',look:khaki,pal:{9:'#b59a6a',12:'#120d09'},sc:1.05,ry:-Math.PI/2});if(NP.insp)stCap(NP.insp,'#a88d5c');copMark(NP.insp,{rank:3,seed:5,face:'Square'});
+    stNpc('popat',SA.popat,PEOPLE.npc_trafficcop?{g:'man',kit:'npc_trafficcop',ry:-Math.PI/2}:{g:'man',look:khaki,sc:.95,ry:-Math.PI/2});copMark(NP.popat,{rank:0,seed:12,face:'Round',skin:'Wheatish',hair:'short01'});
     stNpc('chhotu',SA.kitli,{g:'man',kit:'npc_chaiwala',look:{top:'#e9d8a6',bottom:'#3a3a3c'}});
     stNpc('bablu',SA.bablu,{g:'man',look:{top:'#1c1c1e',bottom:'#2c3e63',shoes:'#111',hair:'#0d0b09'},pal:{12:'#0d0b09',9:'#16181a'}});
     stNpc('rasik',SA.bazaar,{g:'man',kit:'npc_man_kurta',look:{top:'#e7c16a',bottom:'#f4f1ea'}});
@@ -5985,7 +6197,7 @@ function stHour(h){const c=((G.hourT%24)+24)%24;G.hourT+=(((h-c)%24)+24)%24}   /
 const GO={on:false,l:null,list:[],hits:0,max:4,grace:0,farT:0,minD:99,pv:0,px:0,pz:0,trail:[],pool:{}};
 function goonMake(key,cop,foot,k){if(GO.pool[key])return GO.pool[key];
   const look=cop?{top:'#b59a6a',bottom:'#b59a6a',shoes:'#2b211b',hair:'#120d09',skin:'#a8714d'}:{top:['#1c1c1e','#4a1f1f','#22303f','#3a3320'][(k||0)%4],bottom:'#23262b',shoes:'#111',hair:'#0d0b09'};
-  const H=makeNpc({g:'man',look,x:P.x,z:P.z,name:cop?'Police':'Goon'});if(!H)return null;H.riding=true;H.root.visible=false;if(cop)try{stCap(H,'#a88d5c')}catch(e){}
+  const H=makeNpc({g:'man',look,x:P.x,z:P.z,name:cop?'Police':'Goon'});if(!H)return null;H.riding=true;H.root.visible=false;if(cop){try{stCap(H,'#a88d5c')}catch(e){}copMark(H,{rank:0,seed:50+(k||0)*9,face:['Classic','Slim','Round','Full'][(k||0)%4]})}
   let veh=null;if(!foot&&models.bike){veh=models.bike.clone(true);veh.visible=false;veh.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(veh)}
   const mark=new T.Mesh(new T.ConeGeometry(.38,.8,4).rotateX(Math.PI),new T.MeshBasicMaterial({color:C(cop?'#3b82f6':'#ff3b30')}));mark.visible=false;scene.add(mark);
   return GO.pool[key]={H,veh,mark}}
@@ -6079,18 +6291,18 @@ function buildSeasons(){
     5:{sn:2,name:'Angadia Express',guj:'આંગડિયા એક્સપ્રેસ',who:'Pintu Parcel',crime:'Angadia ka dhandha',reward:300000,file:'The cash route is mapped, parcel by parcel'},
     6:{sn:2,name:'Sona Convoy',guj:'સોના કોન્વોય',who:'Jaggu Driver',crime:'Sona smuggler',reward:400000,file:'38 kilo of smuggled gold seized'},
     7:{sn:2,fin:1,name:'Kaka ka Farmhouse',guj:'કાકાનું ફાર્મહાઉસ',who:'Hawala Kaka',crime:'Hawala king',reward:600000,file:'Hawala Kaka arrested · his farmhouse goes to auction'},
-    8:{sn:3,name:'Daag',guj:'ડાઘ',who:'Head Constable Jadeja',row:'Exposed',crime:'Wardi mein chor',reward:700000,file:'The man who framed you is on camera'},
-    9:{sn:3,fin:1,name:'Safai',guj:'સફાઈ',who:'Head Constable Jadeja',crime:'Maal-khana chor',reward:800000,file:'Your name is clean · Khabri No. 1 is back on duty'},
+    8:{sn:3,name:'Daag',guj:'ડાઘ',who:'Head Constable Ranjit',row:'Exposed',crime:'Wardi mein chor',reward:700000,file:'The man who framed you is on camera'},
+    9:{sn:3,fin:1,name:'Safai',guj:'સફાઈ',who:'Head Constable Ranjit',crime:'Maal-khana chor',reward:800000,file:'Your name is clean · Khabri No. 1 is back on duty'},
     10:{sn:4,name:'Paanch Din',guj:'પાંચ દિવસ',who:'Kaali Patang gang',row:'Busted',crime:'Heist ki taiyari',reward:900000,file:'The supplier, the workshop and the lookout: all found'},
     11:{sn:4,fin:1,name:'Uttarayan',guj:'ઉત્તરાયણ',who:'Maya Didi',crime:'Manek Chowk heist',reward:1000000,file:'Not one tola of gold left Manek Chowk'}});
-  Object.assign(SNAME,{munim:'Munim ji',kaka:'Hawala Kaka',pintu:'Pintu Parcel',kalu:'Kalu',savita:'Savita ben',acp:'ACP Desai',jadeja:'Jadeja',maya:'Maya Didi',motilal:'Motilal Seth',jaggu:'Jaggu',spy:'Lookout'});
+  Object.assign(SNAME,{munim:'Munim ji',kaka:'Hawala Kaka',pintu:'Pintu Parcel',kalu:'Kalu',savita:'Savita ben',acp:'ACP Anand',ranjit:'Ranjit',maya:'Maya Didi',motilal:'Motilal Seth',jaggu:'Jaggu',spy:'Lookout'});
 
   // places. The tails and chases start and end on the road graph, which is thin inside the old city walls.
   const LD={x:-11254,z:-285},LDE={x:-11118,z:-295},SHN={x:-11263,z:-1609},PLN={x:-12771,z:502},CBN={x:-11690,z:706},GDN={x:-12458,z:-290},HCN={x:-12749,z:-1420},FMN={x:271,z:-242},HWY={x:-2527,z:-8};
   Object.assign(A,{munim:Lz(-8990,-40,{npc:'munim'}),locker:Lz(-10657,-474,{set:'lockerSet'}),kaluH:LDE,pintu:Lz(-11246,-1640,{npc:'pintu',set:'deskSet'}),
     d1:Lz(-11236,-256),d2:Lz(-10640,-452),d3:Lz(-10548,-30),gdStake:RL(262,1030),paldi:Lz(-12790,522,{set:'goldSet'}),
     vchowk:Lz(-150,-40,{npc:'savita'}),farm:Lz(250,-226,{npc:'kaka'}),acp:RL(273.9,697.3),
-    ld:Lz(-11276,-250),shStake:Lz(-11290,-1652,{npc:'jadeja'}),manek:Lz(-10553,-8,{npc:'motilal'}),tunnel:Lz(-9160,2402),
+    ld:Lz(-11276,-250),shStake:Lz(-11290,-1652,{npc:'ranjit'}),manek:Lz(-10553,-8,{npc:'motilal'}),tunnel:Lz(-9160,2402),
     n1:Lz(-11262,-306),n2:Lz(-10636,-486),n3:Lz(-11252,-1622)});
   A.keys=marks(A.locker,[[9,-6],[-12,5],[6,13],[-8,-14]],['Key piece 1: under a paan-shop counter','Key piece 2: taped behind a water pipe','Key piece 3: inside an old tiffin','Key piece 4: in a temple donation box. Locker 17 opens']);
   A.diary=[off(A.locker,2.4,1.6,{mesh:stItem('clue',17)})];
@@ -6114,129 +6326,129 @@ function buildSeasons(){
   stNpc('pintu',A.pintu,{g:'man',kit:'npc_man_office',look:{top:'#d94f30',bottom:'#2b2b33'}});
   stNpc('kalu',A.kaluH,{g:'man',look:{top:'#5a6b3a',bottom:'#3a3a3c',shoes:'#222',hair:'#0d0b09'}});
   stNpc('savita',A.vchowk,PEOPLE.woman?{g:'woman',kit:'npc_woman_saree',look:{top:'#c2185b',bottom:'#c2185b'}}:{g:'man',kit:'npc_elder_kediyu'});
-  stNpc('acp',A.acp,{g:'man',look:Object.assign({},khaki,{hair:'#8f8a83'}),pal:{9:'#3b2a1a',12:'#8f8a83'},sc:1.09,ry:-Math.PI/2});if(NP.acp)try{stCap(NP.acp,'#8f7a4f')}catch(e){}
-  stNpc('jadeja',A.shStake,{g:'man',look:khaki,pal:{9:'#2b211b',12:'#120d09'},sc:1.02});
+  stNpc('acp',A.acp,{g:'man',look:Object.assign({},khaki,{hair:'#8f8a83'}),pal:{9:'#3b2a1a',12:'#8f8a83'},sc:1.09,ry:-Math.PI/2});if(NP.acp)try{stCap(NP.acp,'#8f7a4f')}catch(e){}copMark(NP.acp,{rank:3,seed:21,grey:true,face:'Classic'});
+  stNpc('ranjit',A.shStake,{g:'man',look:khaki,pal:{9:'#2b211b',12:'#120d09'},sc:1.02});copMark(NP.ranjit,{rank:1,seed:33,face:'Slim',skin:'Dark',hair:'short03'});
   stNpc('maya',LD,PEOPLE.woman?{g:'woman',kit:'npc_woman_kurti',look:{top:'#1c1c1e',bottom:'#8a1c14'}}:{g:'man',look:{top:'#1c1c1e',bottom:'#8a1c14'}});
   stNpc('motilal',A.manek,{g:'man',kit:'npc_man_kurta',look:{top:'#f1e3b0',bottom:'#f4f1ea'},sc:1.04});
   stNpc('jaggu',PLN,{g:'man',look:{top:'#3b4a5a',bottom:'#22262a',hair:'#0d0b09'}});
   stNpc('spy',LD,{g:'man',look:{top:'#22262a',bottom:'#22262a',hair:'#0d0b09'}});
-  for(const k of ['munim','kaka','pintu','kalu','savita','acp','jadeja','maya','motilal','jaggu','spy'])if(!NP[k])throw new Error('story person missing: '+k);
+  for(const k of ['munim','kaka','pintu','kalu','savita','acp','ranjit','maya','motilal','jaggu','spy'])if(!NP[k])throw new Error('story person missing: '+k);
 
   // ===== Season 2 · Hawala Kaka =====
   // ----- Level 4 · Laal Diary -----
   M(4,1,'Munim ka Darr','મુનીમનો ડર',25000,[
-    T0('insp','Talk to Inspector Rathod at Crime Branch',[['Inspector Rathod','Raju, naya case. Shehar ka saara kaala paisa ek aadmi ghumata hai. Naam: Hawala Kaka.'],['Constable Popat','Sir, uske paas itna cash hai ki ATM bhi usse udhaar maangta hai.'],
-      ['Inspector Rathod','Uska purana munim Kalupur station ke paas chhupa hai. Darra hua hai. Hamse nahi, tumse baat karega.'],['Inspector Rathod','Dhyan se. Ye Bablu ya Firki nahi hai. Kaka ke aadmi pehle maarte hain, phir poochhte hain.'],['Raju','Samajh mein aa gaya, sahab. Kalupur. Munim ji.']]),
-    T0('munim','Find Munim ji near Kalupur railway station',[['Munim ji','Shh! Kisne bheja? ...Rathod sahab ne? Achha, achha.'],['Munim ji','Kaka ka saara hisaab ek laal diary mein hai. Gheekanta ke locker number satrah mein.'],
+    T0('insp','Talk to Inspector Vikram at Crime Branch',[['Inspector Vikram','Raju, naya case. Shehar ka saara kaala paisa ek aadmi ghumata hai. Naam: Hawala Kaka.'],['Constable Popat','Sir, uske paas itna cash hai ki ATM bhi usse udhaar maangta hai.'],
+      ['Inspector Vikram','Uska purana munim Kalupur station ke paas chhupa hai. Darra hua hai. Hamse nahi, tumse baat karega.'],['Inspector Vikram','Dhyan se. Ye Bablu ya Firki nahi hai. Kaka ke aadmi pehle maarte hain, phir poochhte hain.'],['Raju','Samajh mein aa gaya, sahab. Kalupur. Munim ji.']]),
+    T0('munim','Find Munim ji near Kalupur railway station',[['Munim ji','Shh! Kisne bheja? ...Vikram sahab ne? Achha, achha.'],['Munim ji','Kaka ka saara hisaab ek laal diary mein hai. Gheekanta ke locker number satrah mein.'],
       ['Munim ji','Chaabi maine tod ke chaar jagah chhupa di thi. Par pehle... arre baap re! Kaka ke bike wale!'],['Raju','Munim ji, aap andar jao. Inko ghumane ka kaam mera!']]),
     {k:'lose',give:'bike',far:120,hold:6,goons:{n:2,speed:24,hits:4},txt:"Kaka's bikers are on you · lose them",done:'You lost them. Now get the news to Crime Branch'},
     {k:'go',a:A.insp,r:14,pace:17,give:'bike',late:"Kaka's men blocked the roads",goons:{n:2,speed:25,hits:4,dist:60,say:'Two more bikes! Get to Crime Branch'},txt:'Race to Crime Branch before the roads are blocked'},
-    T0('insp','Report to Inspector Rathod',[['Raju','Sahab! Laal diary. Gheekanta, locker satrah. Chaabi chaar tukdon mein.'],['Inspector Rathod','Aur Kaka ke aadmi tumhare peechhe lag gaye. Matlab khabar pakki hai.'],
-      ['Constable Popat','Sir, Raju ki bike pe dent hai... arre, ye toh meri bike hai! Phir se!'],['Inspector Rathod','Popat. Baad mein. Raju, kal Gheekanta.']])],{cast:['munim'],hour:10});
+    T0('insp','Report to Inspector Vikram',[['Raju','Sahab! Laal diary. Gheekanta, locker satrah. Chaabi chaar tukdon mein.'],['Inspector Vikram','Aur Kaka ke aadmi tumhare peechhe lag gaye. Matlab khabar pakki hai.'],
+      ['Constable Popat','Sir, Raju ki bike pe dent hai... arre, ye toh meri bike hai! Phir se!'],['Inspector Vikram','Popat. Baad mein. Raju, kal Gheekanta.']])],{cast:['munim'],hour:10});
   M(4,2,'Locker 17','લોકર ૧૭',30000,[
-    T0('insp','Talk to Inspector Rathod',[['Inspector Rathod','Locker todenge toh Kaka ko khabar ho jayegi. Chaabi dhoondo, diary ki photo lo, sab wapas rakh do.'],['Constable Popat','Chor ki tarah jao, police ki tarah lauto. Ye meri line hai, likh lo.']]),
+    T0('insp','Talk to Inspector Vikram',[['Inspector Vikram','Locker todenge toh Kaka ko khabar ho jayegi. Chaabi dhoondo, diary ki photo lo, sab wapas rakh do.'],['Constable Popat','Chor ki tarah jao, police ki tarah lauto. Ye meri line hai, likh lo.']]),
     {k:'go',a:A.locker,r:26,txt:'Go to the locker shop at Gheekanta'},
     {k:'items',list:A.keys,time:105,late:"Kaka's men took the key",goons:{n:2,foot:true,speed:5,hits:4},txt:"Find the four pieces of the key before Kaka's men grab you"},
     {k:'photos',list:A.diary,r:3.6,use:'photograph the laal diary',txt:'Open locker 17 and photograph the laal diary'},
-    CALL([['📞 Inspector Rathod','Diary mein ek naam baar baar hai: Kalu. Roz shaam Lal Darwaja se cash uthata hai.'],['📞 Inspector Rathod','Paidal peecha karo. Gaadi ki awaaz se wo chaunk jayega.']]),
+    CALL([['📞 Inspector Vikram','Diary mein ek naam baar baar hai: Kalu. Roz shaam Lal Darwaja se cash uthata hai.'],['📞 Inspector Vikram','Paidal peecha karo. Gaadi ki awaaz se wo chaunk jayega.']]),
     {k:'tail',who:'kalu',veh:'foot',from:LD,to:LDE,speed:2.7,close:6,far:44,txt0:'Find Courier Kalu at Lal Darwaja, by Sidi Saiyyed ni Jali',txt:'Follow Kalu on foot',goTxt:'Kalu is moving. Follow on foot, and stay back',seen:'Kalu saw you',lost:'You lost Kalu in the crowd'},
     {k:'call',a:LDE,r:60,who:'kalu',txt:'Stay with Kalu',lines:[['Raju','Sahab, Kalu ne bag ek angadia wale ko diya. Shahpur ka pata bola.'],['Kalu','Oye! Tu mera peecha kar raha hai?!'],['Raju','Nahi nahi... mera bhi yahi raasta hai!'],['Kalu','Raasta badal le!']]},
     {k:'chase',who:'kalu',veh:'foot',from:LDE,to:SHN,speed:5.2,far:110,rad:2.4,hold:.7,txt:'Run! Catch Courier Kalu',lost:'Kalu got away',
       caught:[['Kalu','Chhod de bhai! Main toh sirf bag uthata hoon!'],['Raju','Aur ab Crime Branch tujhe uthayegi.']]},
-    T0('insp','Report to Inspector Rathod at Crime Branch',[['Inspector Rathod','Diary ki photo, aur Kaka ka courier. Ek din mein do kaam.'],['Constable Popat','Sir, is baar inaam lakhon mein hai. Upar se order aaya hai!'],
-      ['Inspector Rathod','Do lakh rupaye, Raju. Sambhal ke kharch karna. Ghar-baar le lo: shehar aur gaon mein FOR SALE ke board lage hain.'],['Raju','Ghar? Sahab, pehle Kaka ko uske ghar se nikalte hain.']])],{end:true,cast:['kalu@5'],sets:['lockerSet']});
+    T0('insp','Report to Inspector Vikram at Crime Branch',[['Inspector Vikram','Diary ki photo, aur Kaka ka courier. Ek din mein do kaam.'],['Constable Popat','Sir, is baar inaam lakhon mein hai. Upar se order aaya hai!'],
+      ['Inspector Vikram','Do lakh rupaye, Raju. Sambhal ke kharch karna. Ghar-baar le lo: shehar aur gaon mein FOR SALE ke board lage hain.'],['Raju','Ghar? Sahab, pehle Kaka ko uske ghar se nikalte hain.']])],{end:true,cast:['kalu@5'],sets:['lockerSet']});
   // ----- Level 5 · Angadia Express -----
   M(5,1,'Naukri','નોકરી',35000,[
-    T0('insp','Talk to Inspector Rathod',[['Inspector Rathod','Kalu ne bataya: Kaka ka cash angadia se ghoomta hai. Shahpur mein Pintu Parcel ki dukaan.'],['Inspector Rathod','Tum wahan naukri maango. Andar se dekho.'],
+    T0('insp','Talk to Inspector Vikram',[['Inspector Vikram','Kalu ne bataya: Kaka ka cash angadia se ghoomta hai. Shahpur mein Pintu Parcel ki dukaan.'],['Inspector Vikram','Tum wahan naukri maango. Andar se dekho.'],
       ['Constable Popat','Interview tip: seedha khade rehna aur "ji seth" bolna. Mujhe aise hi naukri mili thi.']]),
     T0('pintu','Ask Pintu Parcel for a job at Shahpur',[['Pintu Parcel','Naukri? Gaadi chalana aata hai? Raste aate hain?'],['Raju','Amdavad ki har gali, seth.'],
       ['Pintu Parcel','Teen parcel. Teen pate. Time pe pahunche toh naukri pakki.'],['Pintu Parcel','Late hua toh... parcel bhi gaya, tu bhi.']]),
     {k:'go',a:A.d1,r:12,pace:12,give:'scooter',late:'The parcel was late. Pintu threw you out',txt:'Parcel 1 · deliver to Lal Darwaja'},
     {k:'go',a:A.d2,r:12,pace:12,give:'scooter',late:'The parcel was late. Pintu threw you out',txt:'Parcel 2 · deliver to Gheekanta'},
     {k:'go',a:A.d3,r:12,pace:12,give:'scooter',late:'The parcel was late. Pintu threw you out',goons:{n:2,speed:21,hits:4,fail:'They snatched the parcel',say:'Somebody wants this parcel! Bikes behind you'},txt:'Parcel 3 · deliver to Manek Chowk'},
-    CALL([['Raju','Sahab, naukri pakki. Aur teeno parcel ka wazan... note ki gaddi jaisa tha.'],['📞 Inspector Rathod','Shabaash. Kal raat Pintu ek "special parcel" bhej raha hai. Wo hamein chahiye.']])],{cast:['pintu'],sets:['deskSet'],hour:11});
+    CALL([['Raju','Sahab, naukri pakki. Aur teeno parcel ka wazan... note ki gaddi jaisa tha.'],['📞 Inspector Vikram','Shabaash. Kal raat Pintu ek "special parcel" bhej raha hai. Wo hamein chahiye.']])],{cast:['pintu'],sets:['deskSet'],hour:11});
   M(5,2,'Special Parcel','સ્પેશિયલ પાર્સલ',40000,[
     CALL([['📞 Constable Popat','Raju! Special parcel aaj raat Jamalpur ke tin wale godown se niklega.'],['📞 Constable Popat','Haan, wahi Firki wala godown. Kiraya sasta hoga shayad.']]),
     {k:'go',a:A.gdStake,r:42,hour:21.5,txt:'Go to the tin godown in the Jamalpur maidan'},
     {k:'stake',a:A.gdStake,r:15,hold:24,txt:'Watch the godown',seen:'The guard raised the alarm',done:'The parcels are out. Photograph them!'},
     {k:'photos',list:A.crates,r:3.6,time:50,late:'The parcels were loaded and gone',goons:{n:2,foot:true,speed:5.1,hits:4},use:'photograph the special parcel',txt:'Photograph the three special parcels'},
     {k:'lose',give:'bike',far:130,hold:6,goons:{n:3,speed:25,hits:4},txt:'They saw the flash · lose their bikes'},
-    T0('insp','Report to Inspector Rathod at Crime Branch',[['Raju','Sahab, parcel mein cash nahi tha. Sone ke biscuit the!'],['Inspector Rathod','Sona... toh Kaka hawala ke saath smuggling bhi karta hai. Pintu Parcel ko utha liya hai.'],
-      ['Constable Popat','Usne poochha "kaunse courier se aaye ho?" Maine kaha: Crime Branch Express.'],['Inspector Rathod','Teen lakh ka inaam, Raju. Agla kaam bada hai: sone ka poora convoy.']])],{end:true});
+    T0('insp','Report to Inspector Vikram at Crime Branch',[['Raju','Sahab, parcel mein cash nahi tha. Sone ke biscuit the!'],['Inspector Vikram','Sona... toh Kaka hawala ke saath smuggling bhi karta hai. Pintu Parcel ko utha liya hai.'],
+      ['Constable Popat','Usne poochha "kaunse courier se aaye ho?" Maine kaha: Crime Branch Express.'],['Inspector Vikram','Teen lakh ka inaam, Raju. Agla kaam bada hai: sone ka poora convoy.']])],{end:true});
   // ----- Level 6 · Sona Convoy -----
   M(6,1,'Raat ka Raasta','રાતનો રસ્તો',45000,[
-    T0('insp','Talk to Inspector Rathod',[['Inspector Rathod','Aaj raat ek gaadi Lal Darwaja se sona le kar niklegi. Peecha karo. Dekho maal kahan utarta hai.'],['Constable Popat','Aur haan, meri bike mat lena. EMI abhi bhi baaki hai.']]),
+    T0('insp','Talk to Inspector Vikram',[['Inspector Vikram','Aaj raat ek gaadi Lal Darwaja se sona le kar niklegi. Peecha karo. Dekho maal kahan utarta hai.'],['Constable Popat','Aur haan, meri bike mat lena. EMI abhi bhi baaki hai.']]),
     {k:'tail',veh:'car',from:LD,to:PLN,speed:16,close:15,far:105,hour:21,txt0:'Find the convoy car at Lal Darwaja, by Sidi Saiyyed ni Jali',txt:'Tail the convoy car across the river',waitTxt:'Get a ride, the convoy is about to leave',
       tell:'There is the convoy car. Get a ride to follow it',goTxt:'The convoy is leaving. Follow it, keep your distance',seen:'The convoy driver spotted you',lost:'You lost the convoy'},
     {k:'stake',a:A.paldi,r:14,hold:26,txt:'Watch the Paldi godown',seen:'The guard raised the alarm',done:'They are unloading. Photograph the crates!'},
     {k:'photos',list:A.goldPh,r:3.4,time:55,late:'The gold was locked away',goons:{n:3,foot:true,speed:5.2,hits:4},use:'photograph the gold',txt:'Photograph the three crates of gold'},
-    CALL([['📞 Inspector Rathod','Photo saaf hai. Adtees kilo sona! Kal subah ye convoy wapas pul paar karega.'],['📞 Inspector Rathod','Wahin rokenge. Aaram kar lo, kal lamba din hai.']])],{sets:['goldSet'],hour:18});
+    CALL([['📞 Inspector Vikram','Photo saaf hai. Adtees kilo sona! Kal subah ye convoy wapas pul paar karega.'],['📞 Inspector Vikram','Wahin rokenge. Aaram kar lo, kal lamba din hai.']])],{sets:['goldSet'],hour:18});
   M(6,2,'Pul Paar','પુલ પાર',60000,[
-    T0('insp','Talk to Inspector Rathod',[['Inspector Rathod','Convoy Paldi se niklega, pul paar kar ke Shahpur jayega. Us paar hamari naakabandi hai.'],['Inspector Rathod','Tumhara kaam: gaadi ke peechhe lage raho, taaki wo raasta na badle.'],
+    T0('insp','Talk to Inspector Vikram',[['Inspector Vikram','Convoy Paldi se niklega, pul paar kar ke Shahpur jayega. Us paar hamari naakabandi hai.'],['Inspector Vikram','Tumhara kaam: gaadi ke peechhe lage raho, taaki wo raasta na badle.'],
       ['Constable Popat','Escort bike wale takkar maarte hain. Mera helmet le lo... nahi rehne do, usme jalebi rakhi hai.']]),
     {k:'go',a:A.paldi,r:45,txt:'Go to the Paldi godown, across the river'},
     {k:'chase',quick:true,who:'jaggu',veh:'car',give:'bike',from:PLN,to:SHN,speed:29,far:240,rad:11,hold:7,goons:{n:2,speed:26,hits:5,dist:50},txt:'Chase the gold convoy · stop it before Shahpur',lost:'The convoy got away with the gold',
       caught:[['Jaggu','Bhai, main toh driver hoon! Dikki mein kya hai mujhe nahi pata!'],['Raju','Adtees kilo "nahi pata". Utar.']]},
-    T0('insp','Report to Inspector Rathod at Crime Branch',[['Inspector Rathod','Adtees kilo sona zabt. Kaka ki kamar toot gayi.'],['Constable Popat','Sir, Kaka shehar chhod ke bhaag gaya. Kisi gaon ke farmhouse mein chhupa hai.'],
-      ['Inspector Rathod','Chaar lakh ka inaam. Aur Raju... tumhara gaon kaunsa hai?'],['Raju','Singarva, sahab.'],['Inspector Rathod','Kaka ka farmhouse bhi wahin hai.']])],{end:true,sets:['goldSet'],hour:8});
+    T0('insp','Report to Inspector Vikram at Crime Branch',[['Inspector Vikram','Adtees kilo sona zabt. Kaka ki kamar toot gayi.'],['Constable Popat','Sir, Kaka shehar chhod ke bhaag gaya. Kisi gaon ke farmhouse mein chhupa hai.'],
+      ['Inspector Vikram','Chaar lakh ka inaam. Aur Raju... tumhara gaon kaunsa hai?'],['Raju','Singarva, sahab.'],['Inspector Vikram','Kaka ka farmhouse bhi wahin hai.']])],{end:true,sets:['goldSet'],hour:8});
   // ----- Level 7 · Kaka ka Farmhouse -----
   M(7,1,'Gaam ki Khabar','ગામની ખબર',50000,[
-    T0('insp','Talk to Inspector Rathod',[['Inspector Rathod','Singarva jao. Gaon mein police ki gaadi dikhi toh Kaka udd jayega.'],['Inspector Rathod','Tum wahan ke ho. Tum pe koi shak nahi karega.'],['Constable Popat','Gaon ja rahe ho toh chhaas lete aana.']]),
+    T0('insp','Talk to Inspector Vikram',[['Inspector Vikram','Singarva jao. Gaon mein police ki gaadi dikhi toh Kaka udd jayega.'],['Inspector Vikram','Tum wahan ke ho. Tum pe koi shak nahi karega.'],['Constable Popat','Gaon ja rahe ho toh chhaas lete aana.']]),
     {k:'go',a:A.vchowk,r:45,txt:'Go home to Singarva · Gam Chowk (12 km east: drive the highway, or use the map)'},
     T0('savita','Ask Savita ben at the Gam Chowk',[['Savita ben','Arre Raju! Shehar ki hawa lag gayi lagti hai!'],['Raju','Savita ben, gaon mein koi naya aadmi aaya hai? Paise wala?'],
       ['Savita ben','Vadi wale farmhouse mein. Raat ko gaadiyan aati hain. Kirana se roz pachaas chai ka saaman jaata hai!'],['Savita ben','Kirana, davakhana aur talav. Teeno jagah dekh. Sabne kuch na kuch dekha hai.']]),
     {k:'items',list:A.vclues,txt:'Find the three clues in the village: kirana, hospital, talav'},
     {k:'go',a:A.farm,r:60,hour:20.5,txt:'Go to the Vadi farmhouse on the edge of the village'},
     {k:'stake',a:A.farm,r:15,hold:28,txt:'Watch the farmhouse',seen:"Kaka's guard saw you",done:'It is him. Call the Inspector'},
-    CALL([['Raju','Sahab, Kaka yahin hai. Safed kurta, haath mein teen phone.'],['📞 Inspector Rathod','Hum nikal rahe hain. Ek ghanta lagega. Tab tak saboot ki photo le lo.']])],{cast:['savita'],hour:15});
+    CALL([['Raju','Sahab, Kaka yahin hai. Safed kurta, haath mein teen phone.'],['📞 Inspector Vikram','Hum nikal rahe hain. Ek ghanta lagega. Tab tak saboot ki photo le lo.']])],{cast:['savita'],hour:15});
   M(7,2,'Aakhri Hisaab','આખરી હિસાબ',75000,[
     {k:'photos',list:A.farmPh,r:3.4,time:60,late:'They burnt the ledgers',goons:{n:3,foot:true,speed:5.3,hits:4},use:'photograph the evidence',txt:'Photograph the cash, the ledgers and the gold'},
     {k:'call',a:A.farm,r:26,who:'kaka',txt:'Go back to the farmhouse gate',lines:[['Hawala Kaka','Toh tu hai wo khabri. Mera munim, mera courier, mera sona... sab tune.'],['Raju','Aur ab aapka farmhouse, Kaka.'],
       ['Hawala Kaka','Beta, Hawala Kaka ko aaj tak kisi ne nahi pakda. Hisaab kabhi poora nahi hota!'],['📞 Constable Popat','Raju! Hum highway pe hain! Use gaon se nikalne mat dena!']]},
     {k:'chase',quick:true,who:'kaka',veh:'car',give:'bike',from:FMN,to:HWY,speed:30,far:260,rad:11,hold:8,goons:{n:3,speed:26,hits:5,dist:46},txt:'Chase Hawala Kaka · stop him before the highway',lost:'Hawala Kaka reached the highway and vanished',
       caught:[['Hawala Kaka','Ruk ja! Kitna chahiye? Ek crore? Do?'],['Raju','Hisaab poora ho gaya, Kaka.']]},
-    T0('insp','Report to Inspector Rathod at Crime Branch',[['Inspector Rathod','Hawala Kaka. Pandrah saal se file khuli thi. Aaj band hui.'],['Constable Popat','Sir, uske farmhouse ki neelami hogi. Raju, tere gaon mein hai, le le!'],
-      ['Inspector Rathod','Chhe lakh ka inaam. Tumne kamaya hai.'],['Raju','Thank you, sahab. Ab thodi chhutti?'],['Inspector Rathod','Chhutti? ...ACP sahab ne tumhe kal bulaya hai. Pata nahi kyun.']])],{end:true,cast:['kaka@1']});
+    T0('insp','Report to Inspector Vikram at Crime Branch',[['Inspector Vikram','Hawala Kaka. Pandrah saal se file khuli thi. Aaj band hui.'],['Constable Popat','Sir, uske farmhouse ki neelami hogi. Raju, tere gaon mein hai, le le!'],
+      ['Inspector Vikram','Chhe lakh ka inaam. Tumne kamaya hai.'],['Raju','Thank you, sahab. Ab thodi chhutti?'],['Inspector Vikram','Chhutti? ...ACP sahab ne tumhe kal bulaya hai. Pata nahi kyun.']])],{end:true,cast:['kaka@1']});
 
   // ===== Season 3 · Wardi ka Daag =====
   // ----- Level 8 · Daag -----
   M(8,1,'Suspend','સસ્પેન્ડ',60000,[
-    T0('insp','Go to Crime Branch · ACP Desai has sent for you',[['ACP Desai','Ye hai tumhara khabri number one? Kaka ke zabt maal se pachaas lakh gayab hain.'],['ACP Desai','Aur maal-khane ke register mein aakhri naam... iska hai.'],
-      ['Raju','Sahab, maine ek rupaya nahi chhua!'],['Inspector Rathod','Sir, main is bacche ko jaanta hoon...'],['ACP Desai','Rathod, tum suspend. Aur ise giraftaar karo. Abhi!'],['Constable Popat','Raju... bhaag. Main kuch nahi dekh raha.']]),
+    T0('insp','Go to Crime Branch · ACP Anand has sent for you',[['ACP Anand','Ye hai tumhara khabri number one? Kaka ke zabt maal se pachaas lakh gayab hain.'],['ACP Anand','Aur maal-khane ke register mein aakhri naam... iska hai.'],
+      ['Raju','Sahab, maine ek rupaya nahi chhua!'],['Inspector Vikram','Sir, main is bacche ko jaanta hoon...'],['ACP Anand','Vikram, tum suspend. Aur ise giraftaar karo. Abhi!'],['Constable Popat','Raju... bhaag. Main kuch nahi dekh raha.']]),
     {k:'lose',give:'bike',far:125,hold:7,goons:{n:3,cop:true,speed:25,hits:4,grace:6},txt:'Run! Lose the police · out through the gate'},
     {k:'go',a:A.kitli,r:12,txt:"Hide at Chhotu's kitli by Atal Bridge"},
     T0('chhotu','Talk to Chhotu',[['Chhotu','Raju bhai! TV pe tera photo aa raha hai. Achha nahi aaya.'],['Raju','Chhotu, kisi ne mujhe phansaya hai. Maal-khane ke bahar camera hain na?'],
       ['Chhotu','Chaar dukaan ke camera us taraf dekhte hain. Recording ki drive raat ko badal dete hain. Jaldi kar!']]),
     {k:'items',list:A.drives,time:125,late:'The recordings were wiped',goons:{n:2,cop:true,foot:true,speed:5,hits:3,fail:'The police caught you'},say:'CCTV drive taken',txt:'Take the four CCTV drives around Crime Branch before they are wiped'},
-    CALL([['📞 Constable Popat','Raju, main Popat. Public phone se. Drive mein dikh raha hai: raat do baje maal-khane mein Head Constable Jadeja gaya tha.'],['Raju','Jadeja? Wo toh ACP sahab ka khaas hai.'],
+    CALL([['📞 Constable Popat','Raju, main Popat. Public phone se. Drive mein dikh raha hai: raat do baje maal-khane mein Head Constable Ranjit gaya tha.'],['Raju','Ranjit? Wo toh ACP sahab ka khaas hai.'],
       ['📞 Constable Popat','Isiliye toh phone booth se bol raha hoon! Kal subah wo Crime Branch se niklega. Peecha kar.']])],{cast:['acp'],hour:10});
   M(8,2,'Asli Chor','અસલી ચોર',70000,[
-    {k:'tail',who:'jadeja',veh:'bike',from:CBN,to:LD,speed:14,close:14,far:95,txt0:'Wait for Jadeja on the road outside Crime Branch',txt:'Tail Head Constable Jadeja',waitTxt:'Get a ride, Jadeja is about to leave',
-      tell:'There is Jadeja on his bike. Get a ride to follow him',goTxt:'Jadeja is leaving. Follow him, keep your distance',seen:'Jadeja spotted you',lost:'You lost Jadeja'},
-    {k:'stake',a:A.ld,r:14,hold:22,txt:"Watch Jadeja's meeting at Lal Darwaja",seen:"Jadeja's man saw you",done:'The bag is changing hands. Photograph it!'},
-    {k:'photos',list:A.ldPh,r:3.4,time:40,late:'The meeting was over',use:'photograph the bag of cash',txt:'Photograph Jadeja taking the cash'},
-    {k:'go',a:A.insp,r:14,pace:18,give:'bike',late:'The police caught you with the photos',goons:{n:3,cop:true,speed:26,hits:3},txt:'Get the photos to Crime Branch · Jadeja has called his men'},
-    T0('insp','Show the photos at Crime Branch',[['Raju','ACP sahab! Giraftaar karne se pehle ye photo dekh lijiye.'],['ACP Desai','Ye... Jadeja? Mera Jadeja?'],['Inspector Rathod','Sir, maal-khane ka camera bhi yahi bolta hai.'],
-      ['ACP Desai','Hmm. Photo se sirf shak hota hai. Mujhe wo range haath chahiye.'],['Constable Popat','Sir, saat lakh ka inaam toh banta hai! Bacche ne police se bhaag ke police ka kaam kiya!'],['ACP Desai','...Theek hai. Par naam tab saaf hoga jab Jadeja pakda jayega.']])],{end:true,cast:['acp'],hour:9});
+    {k:'tail',who:'ranjit',veh:'bike',from:CBN,to:LD,speed:14,close:14,far:95,txt0:'Wait for Ranjit on the road outside Crime Branch',txt:'Tail Head Constable Ranjit',waitTxt:'Get a ride, Ranjit is about to leave',
+      tell:'There is Ranjit on his bike. Get a ride to follow him',goTxt:'Ranjit is leaving. Follow him, keep your distance',seen:'Ranjit spotted you',lost:'You lost Ranjit'},
+    {k:'stake',a:A.ld,r:14,hold:22,txt:"Watch Ranjit's meeting at Lal Darwaja",seen:"Ranjit's man saw you",done:'The bag is changing hands. Photograph it!'},
+    {k:'photos',list:A.ldPh,r:3.4,time:40,late:'The meeting was over',use:'photograph the bag of cash',txt:'Photograph Ranjit taking the cash'},
+    {k:'go',a:A.insp,r:14,pace:18,give:'bike',late:'The police caught you with the photos',goons:{n:3,cop:true,speed:26,hits:3},txt:'Get the photos to Crime Branch · Ranjit has called his men'},
+    T0('insp','Show the photos at Crime Branch',[['Raju','ACP sahab! Giraftaar karne se pehle ye photo dekh lijiye.'],['ACP Anand','Ye... Ranjit? Mera Ranjit?'],['Inspector Vikram','Sir, maal-khane ka camera bhi yahi bolta hai.'],
+      ['ACP Anand','Hmm. Photo se sirf shak hota hai. Mujhe wo range haath chahiye.'],['Constable Popat','Sir, saat lakh ka inaam toh banta hai! Bacche ne police se bhaag ke police ka kaam kiya!'],['ACP Anand','...Theek hai. Par naam tab saaf hoga jab Ranjit pakda jayega.']])],{end:true,cast:['acp'],hour:9});
   // ----- Level 9 · Safai -----
   M(9,1,'Jaal','જાળ',70000,[
-    T0('insp','Talk to Inspector Rathod',[['Inspector Rathod','Jaal bichhayenge. Nishan lage note teen jagah chhupao. Khabar failao ki Kaka ka bacha hua cash wahan hai.'],['ACP Desai','Jadeja jahan haath daalega, wahin pakda jayega.'],
+    T0('insp','Talk to Inspector Vikram',[['Inspector Vikram','Jaal bichhayenge. Nishan lage note teen jagah chhupao. Khabar failao ki Kaka ka bacha hua cash wahan hai.'],['ACP Anand','Ranjit jahan haath daalega, wahin pakda jayega.'],
       ['Constable Popat','Note pe nishan maine lagaya hai. Chhota sa smiley.']]),
     {k:'photos',list:A.notes,r:3.4,time:330,duty:true,noflash:true,shot:'Notes hidden',late:'Too slow: the rumour got there before the notes',use:'hide the marked notes',txt:'Hide the marked notes: Lal Darwaja, Gheekanta, Shahpur'},
     {k:'go',a:A.shStake,r:40,hour:22,txt:'Night falls · go to the Shahpur drop'},
-    {k:'stake',a:A.shStake,r:14,hold:26,txt:'Watch the Shahpur drop',seen:"Jadeja's lookout saw you",done:'Someone is taking the notes'},
-    {k:'call',a:A.shStake,r:30,who:'jadeja',txt:'Stay at the Shahpur drop',lines:[['Jadeja','Kaun hai udhar?! ...Tu! Khabri!'],['Raju','Note pe smiley hai, Jadeja ji. Popat sir ka signature.'],['Jadeja','Wardi meri hai, shehar mera hai. Pakad ke dikha!']]}],{cast:['acp','jadeja@4'],hour:16});
+    {k:'stake',a:A.shStake,r:14,hold:26,txt:'Watch the Shahpur drop',seen:"Ranjit's lookout saw you",done:'Someone is taking the notes'},
+    {k:'call',a:A.shStake,r:30,who:'ranjit',txt:'Stay at the Shahpur drop',lines:[['Ranjit','Kaun hai udhar?! ...Tu! Khabri!'],['Raju','Note pe smiley hai, Ranjit ji. Popat sir ka signature.'],['Ranjit','Wardi meri hai, shehar mera hai. Pakad ke dikha!']]}],{cast:['acp','ranjit@4'],hour:16});
   M(9,2,'Wardi ka Daag','વર્દીનો ડાઘ',90000,[
-    {k:'chase',quick:true,who:'jadeja',veh:'bike',give:'bike',from:SHN,to:GDN,speed:28,far:230,rad:10,hold:7,goons:{n:2,cop:true,speed:25,hits:4,dist:48,say:"Jadeja's men are behind you!"},txt:'Chase Jadeja · his men will try to ram you',lost:'Jadeja got away with the marked notes',
-      caught:[['Jadeja','Main police hoon! Tu mujhe haath nahi laga sakta!'],['Raju','Main nahi. Peechhe dekhiye... ACP sahab khud aaye hain.']]},
-    T0('insp','Report to Crime Branch',[['ACP Desai','Raju. Maine galat aadmi pe shak kiya. Crime Branch ki taraf se... maafi.'],['Inspector Rathod','Sir, ye shabd aapke munh se pehli baar suna hai.'],
-      ['ACP Desai','Rathod, tum wapas duty pe. Aur khabri number one ko aath lakh ka inaam.'],['Constable Popat','Jadeja ki locker se meri chori hui jalebi ki dabbi bhi mili!'],['Inspector Rathod','Raju, aaram kar lo. Uttarayan aa rahi hai... aur mujhe kuch theek nahi lag raha.']])],{end:true,cast:['acp']});
+    {k:'chase',quick:true,who:'ranjit',veh:'bike',give:'bike',from:SHN,to:GDN,speed:28,far:230,rad:10,hold:7,goons:{n:2,cop:true,speed:25,hits:4,dist:48,say:"Ranjit's men are behind you!"},txt:'Chase Ranjit · his men will try to ram you',lost:'Ranjit got away with the marked notes',
+      caught:[['Ranjit','Main police hoon! Tu mujhe haath nahi laga sakta!'],['Raju','Main nahi. Peechhe dekhiye... ACP sahab khud aaye hain.']]},
+    T0('insp','Report to Crime Branch',[['ACP Anand','Raju. Maine galat aadmi pe shak kiya. Crime Branch ki taraf se... maafi.'],['Inspector Vikram','Sir, ye shabd aapke munh se pehli baar suna hai.'],
+      ['ACP Anand','Vikram, tum wapas duty pe. Aur khabri number one ko aath lakh ka inaam.'],['Constable Popat','Ranjit ki locker se meri chori hui jalebi ki dabbi bhi mili!'],['Inspector Vikram','Raju, aaram kar lo. Uttarayan aa rahi hai... aur mujhe kuch theek nahi lag raha.']])],{end:true,cast:['acp']});
 
   // ===== Season 4 · Uttarayan Heist =====
   // ----- Level 10 · Paanch Din -----
   M(10,1,'Din 1 · Udti Khabar','દિવસ ૧ · ઊડતી ખબર',80000,[
-    T0('insp','Talk to Inspector Rathod',[['Inspector Rathod','Uttarayan mein paanch din bache hain. Purane shehar ki chhaton pe kaali patang gir rahi hain. Har patang pe kuch likha hai.'],['Constable Popat','Sir, mujhe laga bacchon ka homework hai.'],
-      ['Inspector Rathod','Manek Chowk jao. Patang ikatthi karo. Rasikbhai se padhwao.']]),
+    T0('insp','Talk to Inspector Vikram',[['Inspector Vikram','Uttarayan mein paanch din bache hain. Purane shehar ki chhaton pe kaali patang gir rahi hain. Har patang pe kuch likha hai.'],['Constable Popat','Sir, mujhe laga bacchon ka homework hai.'],
+      ['Inspector Vikram','Manek Chowk jao. Patang ikatthi karo. Rasikbhai se padhwao.']]),
     {k:'go',a:A.manek,r:50,txt:'Go to Manek Chowk'},
     {k:'items',list:A.kites,txt:'Collect the four black kites at Manek Chowk'},
     T0('rasik','Show the kites to Rasikbhai at Lal Darwaja',[['Rasikbhai','Ye patang udaane ke liye nahi bani. Kaagaz mota hai, kinna baandhne ki jagah hi nahi.'],['Rasikbhai','MC matlab Manek Chowk. Chaudah matlab chaudah January. Subah chhe baje.'],
@@ -6244,15 +6456,15 @@ function buildSeasons(){
     CALL([['📞 Bullet Bablu','Raju bhai! Bablu bol raha hoon. Bail pe bahar hoon. Ek khabar hai. Maidan mein mil.']]),
     T0('bablu','Meet Bullet Bablu at the blue tarpaulin in the maidan',[['Bullet Bablu','Darr mat, sudhar gaya hoon. Ab sirf apni bike chalata hoon.'],['Bullet Bablu','Jail mein suna: Firki Bhai ki behen, Maya Didi, shehar mein aayi hai. Bhai ka badla aur Manek Chowk ka sona, dono chahiye.'],
       ['Raju','Maya Didi... tu ye mujhe kyun bata raha hai?'],['Bullet Bablu','Tune pakda tha, par izzat se pakda tha. Aur mujhe khabri number two banna hai.']]),
-    T0('insp','Report to Inspector Rathod',[['Raju','Sahab, Uttarayan ki subah chhe baje, Manek Chowk. Maya Didi. Firki ki behen.'],['Inspector Rathod','Heist. Poore bazaar ki.'],['Constable Popat','Sir, Bablu khabri number two? Toh main kya hoon?'],['Inspector Rathod','Tum constable ho, Popat.']])],
+    T0('insp','Report to Inspector Vikram',[['Raju','Sahab, Uttarayan ki subah chhe baje, Manek Chowk. Maya Didi. Firki ki behen.'],['Inspector Vikram','Heist. Poore bazaar ki.'],['Constable Popat','Sir, Bablu khabri number two? Toh main kya hoon?'],['Inspector Vikram','Tum constable ho, Popat.']])],
     {cast:['rasik@3','bablu@5'],sets:['stallSet'],hour:9.5});
   M(10,2,'Din 2 · Kaali Patang','દિવસ ૨ · કાળી પતંગ',80000,[
-    T0('insp','Talk to Inspector Rathod',[['Inspector Rathod','Kaali patang kahin toh banti hai. Aaj Lal Darwaja se ek tempo kaala kaagaz le kar niklega. Peecha karo.'],['Constable Popat','Is baar bhi horn mat bajana.']]),
+    T0('insp','Talk to Inspector Vikram',[['Inspector Vikram','Kaali patang kahin toh banti hai. Aaj Lal Darwaja se ek tempo kaala kaagaz le kar niklega. Peecha karo.'],['Constable Popat','Is baar bhi horn mat bajana.']]),
     {k:'tail',veh:'auto',from:LD,to:SHN,speed:14,close:13,far:90,txt0:'Find the tempo at Lal Darwaja, by Sidi Saiyyed ni Jali',txt:'Tail the tempo · not too close, not too far',seen:'They spotted you',lost:'You lost the tempo'},
     {k:'stake',a:A.shStake,r:14,hold:24,txt:'Watch the kite workshop at Shahpur',seen:'The watchman saw you',done:'The shutter is open. Photograph what is inside!'},
     {k:'photos',list:A.shPh,r:3.4,time:55,late:'They pulled the shutter down',goons:{n:3,foot:true,speed:5.3,hits:4},use:'photograph the workshop',txt:'Photograph the kites, the map and the smoke cans'},
     {k:'lose',give:'bike',far:130,hold:7,goons:{n:3,speed:26,hits:4},txt:"Maya's bikers are after you · lose them"},
-    CALL([['Raju','Sahab, workshop mein patang ke saath dhuen ke dibbe hain. Aur Manek Chowk ka naksha.'],['📞 Inspector Rathod','Dhuan... bazaar ko andha kar ke lootenge. Naksha mein kya tha?'],['Raju','Chhaton pe nishan. Aur neeche ek laal lakeer, Kankaria tak.']])],{hour:15});
+    CALL([['Raju','Sahab, workshop mein patang ke saath dhuen ke dibbe hain. Aur Manek Chowk ka naksha.'],['📞 Inspector Vikram','Dhuan... bazaar ko andha kar ke lootenge. Naksha mein kya tha?'],['Raju','Chhaton pe nishan. Aur neeche ek laal lakeer, Kankaria tak.']])],{hour:15});
   M(10,3,'Din 3 · Chhat ka Naksha','દિવસ ૩ · છતનો નકશો',90000,[
     T0('motilal','Meet Motilal Seth, the jeweller, at Manek Chowk',[['Motilal Seth','Crime Branch se? Shukar hai. Teen din se koi meri dukaan ki chhat naap raha hai.'],['Raju','Motilal Seth, bazaar ki chhaton pe nishan lage hain. Dekhna padega.'],
       ['Motilal Seth','Chaar chhat. Jaldi dekho, grahak aane wale hain. Aur joote utaar ke chadhna!']]),
@@ -6261,8 +6473,8 @@ function buildSeasons(){
     {k:'go',a:LD,r:40,pace:16,give:'bike',late:'The lookout rode away',txt:'Get to Sidi Saiyyed ni Jali before the lookout leaves'},
     {k:'chase',quick:true,who:'spy',veh:'bike',give:'bike',from:LD,to:HCN,speed:27,far:220,rad:10,hold:6,txt:'Chase the lookout',lost:'The lookout got away',
       caught:[['Lookout','Main sirf nishan lagata hoon! Didi ne kaha tha chhat se rassi utregi!'],['Raju','Aur ab tu Crime Branch ki seedhi chadhega.']]},
-    T0('insp','Report to Inspector Rathod at Crime Branch',[['Inspector Rathod','Supplier, workshop, lookout. Teeno hamare paas.'],['Constable Popat','Lookout ne gaana ga diya, sir: chhat se rassi, bazaar mein dhuan, aur maal... tunnel se bahar.'],
-      ['Inspector Rathod','Nau lakh ka inaam. Par Maya abhi azaad hai. Aur do din bache hain.']])],{end:true,cast:['motilal'],hour:10});
+    T0('insp','Report to Inspector Vikram at Crime Branch',[['Inspector Vikram','Supplier, workshop, lookout. Teeno hamare paas.'],['Constable Popat','Lookout ne gaana ga diya, sir: chhat se rassi, bazaar mein dhuan, aur maal... tunnel se bahar.'],
+      ['Inspector Vikram','Nau lakh ka inaam. Par Maya abhi azaad hai. Aur do din bache hain.']])],{end:true,cast:['motilal'],hour:10});
   // ----- Level 11 · Uttarayan -----
   M(11,1,'Din 4 · Tunnel','દિવસ ૪ · ટનલ',100000,[
     CALL([['📞 Bullet Bablu','Raju bhai! Khabri number two reporting. Kankaria ke paas purani nali ka dhakkan khula hai. Truck khade hain!'],['Raju','Wahi laal lakeer! Tunnel ka doosra munh. Bas, pahunch hi gaye samjho!']]),
@@ -6270,18 +6482,18 @@ function buildSeasons(){
     {k:'photos',list:A.tunPh,r:3.4,time:60,late:'They covered the tunnel mouth',use:'photograph the tunnel',txt:'Photograph the tunnel mouth and the trucks'},
     {k:'stake',a:A.tunnel,r:15,hold:28,hour:21,txt:'Watch the tunnel after dark',seen:"Maya's guard saw you",done:'You have counted them: twelve men, three trucks'},
     {k:'lose',give:'bike',far:130,hold:7,goons:{n:3,speed:26,hits:4},txt:'They heard you · lose their bikes'},
-    T0('insp','Report to Inspector Rathod at Crime Branch',[['Inspector Rathod','Tunnel Kankaria se Manek Chowk tak. Kal subah chhe baje: dhuan, chhat se rassi, sona tunnel mein.'],['ACP Desai','Bazaar band kar dete hain.'],
-      ['Raju','Nahi sahab. Bazaar band hua toh Maya plan badal degi. Use aane do. Dhuen ke dibbe mere zimme.'],['Constable Popat','Aur tunnel ke munh pe main khada rahunga. Jalebi ke saath.'],['Inspector Rathod','Kal Uttarayan hai. Kai po che, Raju.']])],{cast:['acp'],hour:17});
+    T0('insp','Report to Inspector Vikram at Crime Branch',[['Inspector Vikram','Tunnel Kankaria se Manek Chowk tak. Kal subah chhe baje: dhuan, chhat se rassi, sona tunnel mein.'],['ACP Anand','Bazaar band kar dete hain.'],
+      ['Raju','Nahi sahab. Bazaar band hua toh Maya plan badal degi. Use aane do. Dhuen ke dibbe mere zimme.'],['Constable Popat','Aur tunnel ke munh pe main khada rahunga. Jalebi ke saath.'],['Inspector Vikram','Kal Uttarayan hai. Kai po che, Raju.']])],{cast:['acp'],hour:17});
   M(11,2,'Din 5 · Kai Po Che','દિવસ ૫ · કાઈ પો છે',150000,[
-    {k:'call',hour:6.2,lines:[['📞 Inspector Rathod','Raju! Paune chhe baj gaye. Maya ke log chhaton pe hain. Manek Chowk pahuncho. Abhi!']]},
+    {k:'call',hour:6.2,lines:[['📞 Inspector Vikram','Raju! Paune chhe baj gaye. Maya ke log chhaton pe hain. Manek Chowk pahuncho. Abhi!']]},
     {k:'go',a:A.manek,r:45,pace:18,give:'bike',fest:90,late:'Six o\'clock. The smoke went off before you got there',goons:{n:3,speed:26,hits:5},txt:'Uttarayan morning · race to Manek Chowk'},
     {k:'photos',list:A.devs,r:3.2,time:70,noflash:true,shot:'Smoke can off',fest:90,late:'The smoke went off. The bazaar is blind',goons:{n:3,foot:true,speed:5.4,hits:4},use:'switch off the smoke can',txt:'Switch off the three smoke cans before six'},
     CALL([['📞 Constable Popat','Raju! Tunnel band kar diya, par Maya nikal gayi! Lal Darwaja pe uski gaadi khadi hai!']]),
     {k:'go',a:LD,r:45,pace:16,give:'bike',fest:90,late:'Maya Didi drove away',txt:'Get to Lal Darwaja before Maya drives off'},
     {k:'chase',quick:true,who:'maya',veh:'car',give:'bike',from:LD,to:PLN,speed:29,far:250,rad:11,hold:7,fest:120,goons:{n:3,speed:27,hits:5,dist:48},txt:'Chase Maya Didi · stop her before Paldi',lost:'Maya Didi vanished across the river',
       caught:[['Maya Didi','Firki ko pakda, ab mujhe? Ek hi ghar se do-do?'],['Raju','Family package hai, Didi. Crime Branch ki taraf se.'],['Maya Didi','Agle saal Uttarayan phir aayegi, khabri.'],['Raju','Aur khabri number one bhi yahin milega. Chhat pe.']]},
-    T0('insp','Report to Inspector Rathod at Crime Branch',[['Inspector Rathod','Manek Chowk ka ek tola sona nahi gaya. Maya Didi andar. Shehar ne patang udayi, aur kisi ko pata bhi nahi chala.'],
-      ['ACP Desai','Crime Branch ki taraf se das lakh ka inaam. Aur ye: wardi nahi, par tumhara apna ID card.'],['Constable Popat','Sir, ab toh jalebi?'],['Inspector Rathod','Aaj undhiyu aur jalebi, dono. Meri taraf se.'],['Raju','Kai po che, sahab!'],['Constable Popat','Lapet!']])],{end:true,cast:['acp']})}
+    T0('insp','Report to Inspector Vikram at Crime Branch',[['Inspector Vikram','Manek Chowk ka ek tola sona nahi gaya. Maya Didi andar. Shehar ne patang udayi, aur kisi ko pata bhi nahi chala.'],
+      ['ACP Anand','Crime Branch ki taraf se das lakh ka inaam. Aur ye: wardi nahi, par tumhara apna ID card.'],['Constable Popat','Sir, ab toh jalebi?'],['Inspector Vikram','Aaj undhiyu aur jalebi, dono. Meri taraf se.'],['Raju','Kai po che, sahab!'],['Constable Popat','Lapet!']])],{end:true,cast:['acp']})}
 
 // ================= PROPERTY · GHAR, DUKAAN, BANK LOAN =================
 // Houses, flats, bungalows and shop shares stand all over the village and the city, each behind a FOR SALE / TO LET board that
@@ -6497,7 +6709,8 @@ function init(){
     if(/[?&]debug/.test(location.search))window.SG={SY,MISS,NP,SA,RUN,CB,CBV,cbKey,ES,esDay,estateOpen,estateBook,esAct,closeEstate,esSpot,GO,SK,LV,legNow,storyBegin,closeCase,navNearest,navPath,freeSpot,groundAt,legDone,legStart,storyFail,showCase,stSave,stCast,
       /* testing aid: run n frames now, without waiting for the browser (a background tab gets almost none) */
       pump(n){const raf=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;try{for(let k=0;k<n;k++){const t=performance.now();last=t-33.4;frame(t)}}finally{window.requestAnimationFrame=raf}},
-      SIG,BUSR,busCall,stopNear,get BOAT(){return BOAT},get CAM(){return CAM},get BMV(){return BMV},get trM(){return trM},get TR(){return TR},along,laneOff,LODS,ASSETS,cityBuildTile,METRO,metroBoard,metroNear,metroAlight,metroRideUse,metroStep,metroTrain,get CITY(){return CITY},get PLACES(){return PLACES},travelTo,LM,get RF(){return RF},probeG:(x,z,y)=>probe(x,z,y||40,60).ground,ACT,SEATS,sitDown,standUp,fightMove,knockDown,heroRide,models,get P(){return P},PED,PEOPLE_ANIM,get HERO_PROPS(){return HERO_PROPS},PAT,ST,takePatang,showDayCard,newDay,photoMode,get patGot(){return patGot},frame,setWaypoint,clearWaypoint,exitVehicle,HOUSE,renderer,scene,camera,composer,updateWorld,updatePlayer,updateHUD,updateNearby,updateCamera,drawMap,P,G,CAM,TASKS,PARKED,PED,TR,WP,NAV,MODES,get taskIdx(){return taskIdx},probe,inPond,locate,MKT,BUSR,useNearby,get nearUse(){return nearUse},CHOWK};
+      SIG,BUSR,busCall,stopNear,get BOAT(){return BOAT},get CAM(){return CAM},get BMV(){return BMV},get trM(){return trM},get TR(){return TR},along,laneOff,LODS,ASSETS,cityBuildTile,METRO,metroBoard,metroNear,metroAlight,metroRideUse,metroStep,metroTrain,get CITY(){return CITY},get PLACES(){return PLACES},travelTo,LM,get RF(){return RF},probeG:(x,z,y)=>probe(x,z,y||40,60).ground,ACT,SEATS,sitDown,standUp,fightMove,knockDown,heroRide,models,get P(){return P},PED,PEOPLE_ANIM,get HERO_PROPS(){return HERO_PROPS},PAT,ST,takePatang,showDayCard,newDay,photoMode,get patGot(){return patGot},frame,setWaypoint,clearWaypoint,exitVehicle,HOUSE,renderer,scene,camera,composer,updateWorld,updatePlayer,updateHUD,updateNearby,updateCamera,drawMap,P,G,CAM,TASKS,PARKED,PED,TR,WP,NAV,MODES,get taskIdx(){return taskIdx},probe,inPond,locate,MKT,BUSR,useNearby,get nearUse(){return nearUse},CHOWK,
+      get PRX(){return PRX},get quality(){return quality},GFX,setQuality,applyGfx,onResize,get MPLIB(){return MPLIB},NPCS,bloom,sun,setAA,fxaaPass,COPS,CH};
     requestAnimationFrame(frame);
   }catch(err){console.error(err);$('#status').textContent='Could not build Ahmedabad: '+err.message}
 }
