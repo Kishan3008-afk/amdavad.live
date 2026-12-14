@@ -20,7 +20,7 @@ FORMAT = 'mp3_44100_64'
 
 # who speaks with which voice: (voice_id, stability, speed). 'hm' / 'hf' are the hero, male and female.
 CAST = {
-    'Inspector Rathod': ('nPczCjzI2devNBz1zQrb', .55, .95),   # Brian: deep, steady, in charge
+    'Inspector Vikram': ('nPczCjzI2devNBz1zQrb', .55, .95),   # Brian: deep, steady, in charge
     'Constable Popat':  ('iP95p4xoKVk53GoZ742B', .35, 1.05),  # Chris: light, easy-going, the comic
     'hm':               ('TX3LPaxmHKxFdv7VOQHJ', .40, 1.03),  # Liam: young and eager (Raju, Chintu)
     'hf':               ('FGY2WhTYpPnrIDTdsKH5', .40, 1.03),  # Laura: young and bright (Rajvi, Mithi)
@@ -143,7 +143,7 @@ def story_lines():
     out = []
     for who, txt in re.findall(r"\['((?:📞 )?[A-Z][^']*)','((?:[^'\\]|\\.)*)'", seg):
         who = who.replace('📞 ', '')
-        if who == 'Ahmedabad Crime Branch': continue      # the opening caption is not spoken
+        if who in ('Ahmedabad Crime Branch', 'Ek kaalpanik kahani'): continue      # the opening captions are not spoken
         if (who, txt) not in out: out.append((who, txt))
     return out
 
