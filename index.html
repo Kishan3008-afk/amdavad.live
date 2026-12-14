@@ -668,7 +668,7 @@ body.ios:not(.standalone) #iosHint{display:block}
   <div id="credit">Roads, buildings and lakes: map data © OpenStreetMap contributors · Microsoft building footprints (ODbL)</div>
 </div>
 
-<div id="rotate" role="dialog" aria-label="Turn your phone"><div class="ph"></div><b>Turn your phone sideways</b><p>Ahmedabad plays best in landscape: the stick on the left, buttons on the right.</p><button id="rotOk">Play in portrait anyway</button></div>
+<div id="rotate" role="dialog" aria-label="Turn your phone"><div class="ph"></div><b>Turn your phone sideways</b><p>Ahmedabad plays best in landscape: the stick on the left, buttons on the right.</p><button id="rotLand" style="background:var(--paper);color:#07080a;font-weight:800">Play in landscape</button><button id="rotOk">Play in portrait anyway</button></div>
 
 <div id="touch" hidden>
   <div id="joy"><div id="knob"></div></div>
@@ -3359,7 +3359,7 @@ $('#go').onclick=start;
 $('#sub').addEventListener('pointerdown',()=>{if(G.scene)nextLine()});$('#sub').style.pointerEvents='auto';
 $('#fsBtn').onclick=()=>goFullscreen();$('#bFs').onclick=()=>goFullscreen(!isFullscreen());$('#rotOk').onclick=()=>{clearInterval(rotT);document.body.classList.add('portraitOk')};
 /* portrait choice expires after 5 s: the button goes and the game waits in landscape (browsers allow rotating only after a tap, so the player turns the phone) */
-let rotN=5,rotT=null;if(IS_PHONE&&matchMedia('(orientation:portrait)').matches){const rb=$('#rotOk'),rl=()=>rb.textContent='Play in portrait anyway ('+rotN+')';rl();rotT=setInterval(()=>{if(--rotN>0)return rl();clearInterval(rotT);rb.remove()},1000)}
+let rotN=3,rotT=null;$('#rotLand').onclick=()=>{clearInterval(rotT);goFullscreen();document.body.classList.add('portraitOk')};   /* full screen turns it sideways where the phone allows; never leave the player stuck here */if(IS_PHONE&&matchMedia('(orientation:portrait)').matches){const rb=$('#rotLand'),t0=Date.now(),rl=()=>rb.textContent='Play in landscape ('+rotN+')';rl();rotT=setInterval(()=>{rotN=Math.max(0,3-Math.floor((Date.now()-t0)/1000));if(rotN>0)return rl();clearInterval(rotT);rb.click()},250)}
 function start(){if(G.phase==='play')return;initAudio();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();if(IS_PHONE&&CAN_FS)goFullscreen();if(IS_PHONE&&quality==='high')setQuality('low');
   rfSlice(scene);G.phase='play';{const fd=$('#tourFade');if(fd)fd.remove()}$('#title').classList.add('gone');setTimeout(()=>$('#title').hidden=true,1000);$('#hud').hidden=false;if(isTouch)$('#touch').hidden=false;
   setMode(startMode,true);if(startCar)selectCar(startCar,false);CAM.yaw=P.h;G.swoop=2.2;G.fpsN=0;G.fpsT=0;canvas.focus();
