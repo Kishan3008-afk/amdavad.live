@@ -3168,7 +3168,9 @@ document.querySelectorAll('#pickCar .chip').forEach(b=>b.onclick=()=>{document.q
   startMode='car';document.querySelectorAll('#pickMode .chip').forEach(c=>c.classList.toggle('on',c.dataset.v==='car'));selectCar(startCar,true)});
 $('#go').onclick=start;
 $('#sub').addEventListener('pointerdown',()=>{if(G.scene)nextLine()});$('#sub').style.pointerEvents='auto';
-$('#fsBtn').onclick=()=>goFullscreen();$('#bFs').onclick=()=>goFullscreen(!isFullscreen());$('#rotOk').onclick=()=>document.body.classList.add('portraitOk');
+$('#fsBtn').onclick=()=>goFullscreen();$('#bFs').onclick=()=>goFullscreen(!isFullscreen());$('#rotOk').onclick=()=>{clearInterval(rotT);document.body.classList.add('portraitOk')};
+/* portrait choice expires after 5 s: the button goes and the game waits in landscape (browsers allow rotating only after a tap, so the player turns the phone) */
+let rotN=5,rotT=null;if(IS_PHONE&&matchMedia('(orientation:portrait)').matches){const rb=$('#rotOk'),rl=()=>rb.textContent='Play in portrait anyway ('+rotN+')';rl();rotT=setInterval(()=>{if(--rotN>0)return rl();clearInterval(rotT);rb.remove()},1000)}
 function start(){if(G.phase==='play')return;initAudio();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();if(IS_PHONE&&CAN_FS)goFullscreen();if(IS_PHONE&&quality==='high')setQuality('low');
   G.phase='play';$('#title').classList.add('gone');setTimeout(()=>$('#title').hidden=true,1000);$('#hud').hidden=false;if(isTouch)$('#touch').hidden=false;
   setMode(startMode,true);if(startCar)selectCar(startCar,false);CAM.yaw=P.h;G.swoop=2.2;G.fpsN=0;G.fpsT=0;canvas.focus();
