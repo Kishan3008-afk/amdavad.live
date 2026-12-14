@@ -645,6 +645,7 @@ body.ios:not(.standalone) #iosHint{display:block}
   </div>
 </div>
 
+<div id="tourFade" aria-hidden="true" style="position:fixed;inset:0;background:#000;opacity:1;pointer-events:none;transition:opacity .45s;z-index:0"></div>
 <div id="title">
   <div class="tWrap">
     <div class="eyebrow">Ahmedabad · 23.0245° N, 72.6908° E</div>
@@ -2803,7 +2804,9 @@ function splash(){ST.splash++;P.state='splash';P.stT=1.8;for(let i=0;i<220;i++){
 const _CT=new T.Vector3(),_CD=new T.Vector3(),_CV=new T.Vector3();
 function updateCamera(dt){
   const m=MODES[P.mode],sp=Math.hypot(P.vx,P.vz);
-  if(G.phase==='title'){CAM.orbit+=dt*.045;const a=CAM.orbit;CAM.pos.set(HOUSE.x+Math.sin(a)*75,32+Math.sin(a*.7)*6,HOUSE.z+Math.cos(a)*75);CAM.look.set(HOUSE.x,6,HOUSE.z);
+  if(G.phase==='title'){const sh=titleShots();if(sh.length){const D=8,k=Math.floor(G.time/D)%sh.length,f=(G.time%D)/D,e=f*f*(3-2*f),[a,b,l]=sh[k];   /* home screen: a slow loop past the city's sights, one shot each 8 s */
+      CAM.pos.set(a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e,a[2]+(b[2]-a[2])*e);CAM.look.set(l[0],l[1],l[2]);const fd=$('#tourFade');if(fd)fd.style.opacity=f<.06||f>.94?1:0}
+    else{CAM.orbit+=dt*.045;const a=CAM.orbit;CAM.pos.set(HOUSE.x+Math.sin(a)*75,32+Math.sin(a*.7)*6,HOUSE.z+Math.cos(a)*75);CAM.look.set(HOUSE.x,6,HOUSE.z)}
     camera.position.copy(CAM.pos);camera.lookAt(CAM.look);camera.fov=55;camera.updateProjectionMatrix();return}
   if(G.scene){sceneCamera();return}
   if(METRO.ride){metroCamera(dt);return}
@@ -2840,6 +2843,13 @@ function updateCamera(dt){
 let revealTO=0,toastTO=0;
 function reveal(a,b,c){if(G.scene)return;const r=$('#reveal');r.querySelector('.r0').textContent=a;r.querySelector('.r1').textContent=b;r.querySelector('.r2').textContent=c;r.classList.add('on');clearTimeout(revealTO);revealTO=setTimeout(()=>r.classList.remove('on'),3200)}
 function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(toastTO);toastTO=setTimeout(()=>t.classList.remove('on'),2600)}
+let TSHOTS=null;function titleShots(){if(TSHOTS)return TSHOTS;const s=[];   /* [from, to, look at], world metres */
+  if(RF){const R=(x,y,z)=>{const p=RL(x,z);return [p.x,y,p.z]},az=831.3;
+    s.push([R(-150,30,700),R(-60,22,730),R(0,4,az)]);                     /* riverfront and the Atal footbridge */
+    s.push([R(-110,45,540),R(-250,36,590),R(-190,0,az-150)])}           /* Flower Park */
+  if(LM_SIGN){const x=LM_SIGN.x,y=LM_SIGN.y,z=LM_SIGN.z;s.push([[x+26,y+9,z+22],[x+10,y+5,z+30],[x,y+2,z]])}   /* I love Amdavad */
+  if(KANK){const{x,z,R}=KANK;s.push([[x+R+90,55,z+140],[x+R+60,45,z-140],[x,4,z]])}   /* Kankaria lake and Nagina Wadi, next to the zoo */
+  if(s.length)TSHOTS=s;return s}
 function updateHUD(dt){updateHint();drawBubbles(dt);if(G.hudMode!==P.mode){G.hudMode=P.mode;document.body.classList.toggle('walking',P.mode==='walk');$('#tJump .tl').textContent=P.mode==='walk'?'Jump':'Brake'}
   // on foot the forward speed (fs) stays 0, the body moves by vx/vz: read that, so walking and running show on the dial
   const kmh=Math.round((P.mode==='walk'?Math.hypot(P.vx,P.vz):Math.abs(P.fs))*3.6);$('#spd').textContent=kmh;$('#arc').setAttribute('stroke-dasharray',`${Math.min(245,kmh/(MODES[P.mode].max*3.6)*245)} 400`);
@@ -3183,7 +3193,7 @@ $('#fsBtn').onclick=()=>goFullscreen();$('#bFs').onclick=()=>goFullscreen(!isFul
 /* portrait choice expires after 5 s: the button goes and the game waits in landscape (browsers allow rotating only after a tap, so the player turns the phone) */
 let rotN=5,rotT=null;if(IS_PHONE&&matchMedia('(orientation:portrait)').matches){const rb=$('#rotOk'),rl=()=>rb.textContent='Play in portrait anyway ('+rotN+')';rl();rotT=setInterval(()=>{if(--rotN>0)return rl();clearInterval(rotT);rb.remove()},1000)}
 function start(){if(G.phase==='play')return;initAudio();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();if(IS_PHONE&&CAN_FS)goFullscreen();if(IS_PHONE&&quality==='high')setQuality('low');
-  G.phase='play';$('#title').classList.add('gone');setTimeout(()=>$('#title').hidden=true,1000);$('#hud').hidden=false;if(isTouch)$('#touch').hidden=false;
+  G.phase='play';{const fd=$('#tourFade');if(fd)fd.remove()}$('#title').classList.add('gone');setTimeout(()=>$('#title').hidden=true,1000);$('#hud').hidden=false;if(isTouch)$('#touch').hidden=false;
   setMode(startMode,true);if(startCar)selectCar(startCar,false);CAM.yaw=P.h;G.swoop=2.2;G.fpsN=0;G.fpsT=0;canvas.focus();
   setTimeout(()=>$('#help').classList.add('fade'),14000);storyBegin();ST.t0=performance.now()}
 function greet(){const h=((G.hourT%24)+24)%24;const g=h<11.5?['Good morning','સુપ્રભાત']:h<16?['Good afternoon','શુભ બપોર']:h<19.5?['Good evening','શુભ સાંજ']:['Night in the gam','શુભ રાત્રિ'];reveal('Singarva · સિંગરવા',g[0],g[1]);
@@ -4268,13 +4278,13 @@ function roadLevels(S,wid,rank,floor){const N=wid.length,adj=Array.from({length:
 // on top swapped with distance. Rank follows the bias, so the two agree: city streets (lanes lowest), then village lanes, streets,
 // highways on top. A road that crosses a lake or river (a bridge drawn at grade) starts above the water, which lies at 5 cm.
 const roadRank=k=>({tru:2,mot:2,ter:1,pri:1,sec:1,con:1})[k]||0,cityPts=r=>{const pts=[];let x=r[1]/10,z=r[2]/10;pts.push([x,z]);for(let i=3;i<r.length;i+=2){x+=r[i]/10;z+=r[i+1]/10;pts.push([x,z])}return pts};
-let ROADLV=null,ROADJX=null;const ROADST=.004;
+let ROADLV=null,ROADJX=null;const ROADST=.008;
 function roadLadder(){if(ROADLV)return;const VR=[...MAPV.roads,...(MAPR?MAPR.roads:[])],CR=CITYD?CITYD.r:[],S=[],wid=[],rank=[],floor=[];
   const wet=(MAPR?MAPR.water:[]).map(w=>{const q=[];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<w.p.length;i+=2){const x=w.p[i],z=w.p[i+1];q.push([x,z]);x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}return {q,x0,x1,z0,z1}});
   VR.forEach((r,ri)=>{let fl=0;for(let i=2;i<r.length-2;i+=2){S.push([r[i],r[i+1],r[i+2],r[i+3],ri]);const mx=(r[i]+r[i+2])/2,mz=(r[i+1]+r[i+3])/2;if(!fl&&wet.some(w=>mx>w.x0&&mx<w.x1&&mz>w.z0&&mz<w.z1&&pip(w.q,mx,mz)))fl=9}
     wid.push(2*Math.hypot(Math.min(r[0]/2,2),r[0]/2));rank.push(4+roadRank(r[1]));floor.push(fl)});   /* width: these ribbons run on past each end by min(w/2,2), so it is the corner's reach that counts; floor 9: 5.6 cm */
-  CR.forEach((r,ci)=>{const p=cityPts(r);for(let i=1;i<p.length;i++)S.push([p[i-1][0],p[i-1][1],p[i][0],p[i][1],VR.length+ci]);wid.push([14,10,6.5,4][r[0]]);rank.push(3-r[0]);floor.push(0)});
-  const {lev,NL,JX}=roadLevels(S,wid,rank,floor);ROADJX=JX.filter(j=>j[2][4]<VR.length&&j[3][4]<VR.length).map(j=>[...j,VR[j[2][4]],VR[j[3][4]]]);console.assert(NL<=21,'road ladder: taller than the 10 cm the roads had before');
+  CR.forEach((r,ci)=>{const p=cityPts(r);for(let i=1;i<p.length;i++)S.push([p[i-1][0],p[i-1][1],p[i][0],p[i][1],VR.length+ci]);wid.push(CITYD.w&&CITYD.w[ci]?CITYD.w[ci]/10:[14,10,6.5,4][r[0]]);rank.push(3-r[0]);floor.push(0)});
+  const {lev,NL,JX}=roadLevels(S,wid,rank,floor);ROADJX=JX.filter(j=>j[2][4]<VR.length&&j[3][4]<VR.length).map(j=>[...j,VR[j[2][4]],VR[j[3][4]]]);console.assert(NL<=21,'road ladder: taller than 17 cm');
   ROADLV=new Map(VR.map((r,i)=>[r,lev[i]]));if(CITYD)CITYD.lv=lev.subarray(VR.length)}
 // Junction patches for the village and highway roads one buildRoads call draws. Over each crossing of two roads (at 20 degrees or more),
 // bare surface wherever one road's carriageway lies inside the other's ribbon, so neither road's footpath or edge strip shows across
@@ -4304,11 +4314,12 @@ function roadPatches(roads){const cur=new Set(roads),o=[0,1,2].map(()=>({p:[],u:
   return o}
 // decode the delta-packed footprints and streets once
 function cityPrep(){const tiles=CITY.tiles,T2=CITY.T,key=(x,z)=>Math.floor(x/T2)+','+Math.floor(z/T2),tile=k=>{let t=tiles.get(k);if(!t){t={k,b:[],r:[],built:false,g:null};tiles.set(k,t)}return t};
-  for(let bi=0;bi<CITYD.b.length;bi++){const b=CITYD.b[bi];const pts=[];let x=b[2]/10,z=b[3]/10;pts.push([x,z]);for(let i=4;i<b.length;i+=2){x+=b[i]/10;z+=b[i+1]/10;pts.push([x,z])}
+  const CSKIP=new Set(CITYD.skip||[]);   /* footprints lying across a street's carriageway */
+  for(let bi=0;bi<CITYD.b.length;bi++){if(CSKIP.has(bi))continue;const b=CITYD.b[bi];const pts=[];let x=b[2]/10,z=b[3]/10;pts.push([x,z]);for(let i=4;i<b.length;i+=2){x+=b[i]/10;z+=b[i+1]/10;pts.push([x,z])}
     let cx=0,cz=0;for(const p of pts){cx+=p[0];cz+=p[1]}cx/=pts.length;cz/=pts.length;if(landmarkAt(cx,cz)||metroBlocks(pts))continue;
     const t=tile(key(cx,cz));t.b.push({h:b[0]/10,s:b[1],pts,cx,cz,ty:BTYPE?BTYPE.t[bi]:'.',nm:BTYPE&&BTYPE.n?BTYPE.n[bi]:null});const [x0,z0]=t.k.split(',').map(Number);t.cx=(x0+.5)*T2;t.cz=(z0+.5)*T2}
   roadLadder();for(const [ci,r] of CITYD.r.entries()){const pts=cityPts(r);
-    const m=pts[pts.length>>1];if(landmarkAt(m[0],m[1]))continue;const t=tile(key(m[0],m[1]));t.r.push({c:r[0],pts,lv:CITYD.lv[ci]});
+    const m=pts[pts.length>>1];if(landmarkAt(m[0],m[1]))continue;const t=tile(key(m[0],m[1]));t.r.push({c:r[0],pts,lv:CITYD.lv[ci],w:CITYD.w&&CITYD.w[ci]?CITYD.w[ci]/10:0});
     // the minimap's near view and the overview map show the real streets too
     for(let i=1;i<pts.length;i++){const a=pts[i-1],q=pts[i],k=rgk((a[0]+q[0])/2,(a[1]+q[1])/2);if(!CSEG.has(k))CSEG.set(k,[]);CSEG.get(k).push([a,q,[12,9,6,4][r[0]]])}   /* own index: traffic reads RSEG */
     if(typeof regionC!=='undefined'&&regionC&&MAPR){const g=regionC.getContext('2d'),XR=MAPR.west,ZR=MAPR.bounds[1];g.strokeStyle=r[0]<2?MAPCOL.main:MAPCOL.minor;g.lineWidth=r[0]<2?1.4:.8;g.beginPath();pts.forEach((p,i)=>i?g.lineTo((p[0]+XR)*RS,(p[1]+ZR)*RS):g.moveTo((p[0]+XR)*RS,(p[1]+ZR)*RS));g.stroke()}const [x0,z0]=t.k.split(',').map(Number);t.cx=(x0+.5)*T2;t.cz=(z0+.5)*T2}}
@@ -4318,9 +4329,9 @@ function* cityTileGen(t){const M=cityMats(),g=new T.Group(),rnd=mulberry(t.k.len
     walls=[[],[],[],[]].map(()=>({p:[],n:[],u:[],c:[]})),roof={p:[],n:[],c:[]},prop={p:[],n:[],c:[]},signs=[],tanks=[],col=new T.Color();let nb=0;
   scene.add(g);t.g=g;
   for(const b of t.b){if((++nb&15)===0&&performance.now()>CITY.dl)yield;const P=b.pts,n=P.length,h=b.h,bs=bstyle(b,rnd),tint=col.set(bs.c),W=walls[bs.s];
-    let run=0;
+    let run=0,ar=0;for(let i=0;i<n;i++){const a=P[i],q=P[(i+1)%n];ar+=a[0]*q[1]-q[0]*a[1]}const ws=ar>0?1:-1;
     for(let i=0;i<n;i++){const a=P[i],q=P[(i+1)%n],dx=q[0]-a[0],dz=q[1]-a[1],L=Math.hypot(dx,dz);if(L<.05)continue;
-      let nx=dz/L,nz=-dx/L;const mx=(a[0]+q[0])/2-b.cx,mz=(a[1]+q[1])/2-b.cz;const out=nx*mx+nz*mz>=0;if(!out){nx=-nx;nz=-nz}
+      const nx=dz/L*ws,nz=-dx/L*ws;   /* counter-clockwise (area > 0): outside is to the right of each edge */
       const A=[a[0],0,a[1]],B=[q[0],0,q[1]],Cc=[q[0],h,q[1]],D=[a[0],h,a[1]],u0=run/7,u1=(run+L)/7,v1=h/6.4;run+=L;
       // triangle (A,B,C) faces (-dz,0,dx); use that order when it is the outward side
       const tri=(-dz*nx+dx*nz)>0?[[A,u0,0],[B,u1,0],[Cc,u1,v1],[A,u0,0],[Cc,u1,v1],[D,u0,v1]]:[[A,u0,0],[Cc,u1,v1],[B,u1,0],[A,u0,0],[D,u0,v1],[Cc,u1,v1]];
@@ -4347,7 +4358,7 @@ function* cityTileGen(t){const M=cityMats(),g=new T.Group(),rnd=mulberry(t.k.len
   if(tanks.length){const im=new T.InstancedMesh(M.tankGeo,M.tank,tanks.length),mt=new T.Matrix4();tanks.forEach((p,i)=>im.setMatrixAt(i,mt.makeTranslation(p[0],p[1],p[2])));im.computeBoundingSphere&&im.computeBoundingSphere();im.layers.set(1);g.add(im)}
   // streets: ribbons with mitred joints; main streets carry lane markings
   const RW=[14,10,6.5,4],road=[{p:[],n:[],u:[]},{p:[],n:[],u:[]}];let nr=0;
-  for(const r of t.r){if((++nr&31)===0&&performance.now()>CITY.dl)yield;const P=r.pts,w=RW[r.c]/2,d=road[r.c<=1?0:1],y=.02+r.lv*ROADST;let acc=0;   /* r.lv: this street's level on the road ladder (roadLadder): no road touching it shares it, main streets lie above the lanes they meet, highways above both */
+  for(const r of t.r){if((++nr&31)===0&&performance.now()>CITY.dl)yield;const P=r.pts,w=(r.w||RW[r.c])/2,d=road[r.c<=1?0:1],y=.02+r.lv*ROADST;let acc=0;   /* r.lv: this street's level on the road ladder (roadLadder): no road touching it shares it, main streets lie above the lanes they meet, highways above both */
     const side=i=>{const a=P[Math.max(0,i-1)],q=P[Math.min(P.length-1,i+1)];let dx=q[0]-a[0],dz=q[1]-a[1];const L=Math.hypot(dx,dz)||1;return [-dz/L*w,dx/L*w]};
     for(let i=0;i<P.length-1;i++){const a=P[i],q=P[i+1],sa=side(i),sb=side(i+1),L=Math.hypot(q[0]-a[0],q[1]-a[1]),v0=acc/(2*w),v1=(acc+L)/(2*w);acc+=L;
       const A=[a[0]+sa[0],y,a[1]+sa[1]],B=[a[0]-sa[0],y,a[1]-sa[1]],Cq=[q[0]+sb[0],y,q[1]+sb[1]],D=[q[0]-sb[0],y,q[1]-sb[1]];
@@ -5950,7 +5961,7 @@ async function init(){
     applyGfx(false);   /* the saved Graphics settings */
     await step(.98,'Getting the graphics ready…');try{renderer.compile(scene,camera)}catch(e){console.warn('shader warm-up',e)}lpBar(1);
     $('#status').textContent=isTouch?'Ready. Left stick to move, buttons on the right.':'Ready. Press Enter or click below.';$('#go').disabled=false;{const b=$('#loadBar');if(b)b.classList.add('done')}
-    if(/[?&]debug/.test(location.search))window.SG={HOME,HOMEPT,homeTick,bankUse,updateNearby,cityBuildAround,addMoney,get nearUseB(){return nearUse},SY,MISS,NP,SA,RUN,CB,CBV,cbKey,legDone,legStart,storyFail,showCase,stSave,stCast,
+    if(/[?&]debug/.test(location.search))window.SG={updateLOD,HOME,HOMEPT,homeTick,bankUse,updateNearby,cityBuildAround,addMoney,get nearUseB(){return nearUse},SY,MISS,NP,SA,RUN,CB,CBV,cbKey,legDone,legStart,storyFail,showCase,stSave,stCast,
       /* testing aid: run n frames now, without waiting for the browser (a background tab gets almost none) */
       pump(n){const raf=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;try{for(let k=0;k<n;k++){const t=performance.now();last=t-33.4;frame(t)}}finally{window.requestAnimationFrame=raf}},
       SIG,BUSR,busCall,stopNear,get BOAT(){return BOAT},get CAM(){return CAM},get BMV(){return BMV},get trM(){return trM},LODS,ASSETS,cityBuildTile,METRO,metroBoard,metroNear,metroAlight,metroRideUse,metroStep,metroTrain,get CITY(){return CITY},get PLACES(){return PLACES},travelTo,LM,get RF(){return RF},probeG:(x,z,y)=>probe(x,z,y||40,60).ground,ACT,SEATS,sitDown,standUp,fightMove,knockDown,heroRide,models,get P(){return P},PED,PEOPLE_ANIM,get HERO_PROPS(){return HERO_PROPS},PAT,ST,takePatang,showDayCard,newDay,photoMode,get patGot(){return patGot},frame,setWaypoint,clearWaypoint,exitVehicle,HOUSE,renderer,scene,camera,composer,updateWorld,updatePlayer,updateHUD,updateNearby,updateCamera,drawMap,P,G,CAM,TASKS,PARKED,PED,TR,WP,NAV,MODES,get taskIdx(){return taskIdx},probe,inPond,locate,MKT,BUSR,useNearby,get nearUse(){return nearUse},CHOWK};
