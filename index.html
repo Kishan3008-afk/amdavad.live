@@ -168,6 +168,11 @@ body.metro #joy,body.metro #tJump,body.touch.metro #tasks{display:none!important
    Top to bottom: View, Horn (only in a vehicle), and the big button in the corner: Jump on foot, the speedometer-brake in a vehicle.
    Use, Ride, Punch and Kick have no button: tap the prompt to use something, and the ride picker opens from the Menu. */
 body.touch{--k:1.1;--cr:22px;--cb:26px}
+#dpad,#dRt{display:none}body.touch.drvBtns:not(.walking) #dpad{display:grid;grid-template-columns:repeat(3,70px);grid-template-rows:repeat(3,62px);position:absolute;left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));gap:14px;pointer-events:auto}body.touch.drvBtns:not(.walking) #joy{display:none}
+#dpad button,#dRt button{width:78px;height:78px;border:0;border-radius:50%;font:800 26px system-ui,sans-serif;color:#f6efe3;background:rgba(12,14,19,.6);box-shadow:inset 0 0 0 1.5px rgba(255,244,228,.3);touch-action:none;pointer-events:auto}#dpad button.dn,#dRt button.dn{background:rgba(255,180,58,.55)}
+body.touch.drvBtns:not(.walking) #dRt{display:flex;position:absolute;right:calc(var(--cr) + 80px*var(--k) + 16px + env(safe-area-inset-right,0px));bottom:calc(var(--cb) + env(safe-area-inset-bottom,0px));gap:12px;align-items:flex-end;pointer-events:auto}
+#dU{grid-column:2;grid-row:1}#dL{grid-column:1;grid-row:2}#dR{grid-column:3;grid-row:2}#dV{grid-column:2;grid-row:3}#dpad button{width:70px!important;height:62px!important;border-radius:16px!important}
+#dRt #dG{width:100px;height:110px;border-radius:22px;font-size:18px;background:rgba(40,120,60,.75)}#dRt #dB{width:90px;height:90px;border-radius:20px;font-size:14px;letter-spacing:.02em;padding:0;background:rgba(170,40,40,.75)}
 #tbtns{position:absolute;right:calc(var(--cr) + env(safe-area-inset-right,0px));bottom:calc(var(--cb) + env(safe-area-inset-bottom,0px));width:calc(80px*var(--k));display:flex;flex-direction:column;align-items:center;gap:calc(10px*var(--k));pointer-events:none}
 #tbtns button{position:relative;flex:none;width:calc(54px*var(--k));height:calc(54px*var(--k));padding:0;border:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(1.5px*var(--k));color:var(--c,var(--paper));background:radial-gradient(110% 110% at 30% 18%,rgba(255,255,255,.16),rgba(255,255,255,0) 58%),rgba(12,14,19,.6);box-shadow:inset 0 0 0 1.5px var(--r,rgba(255,244,228,.3)),0 6px 16px rgba(0,0,0,.32);pointer-events:auto;touch-action:none;transition:transform .09s ease-out,box-shadow .15s}
 #tbtns svg{width:calc(21px*var(--k));height:calc(21px*var(--k));fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -422,7 +427,8 @@ body.touch button{touch-action:manipulation}
 body.touch #help,body.touch #fps,body.touch .keys{display:none!important}
 .tKeys{display:none}body.touch .tKeys{display:block;font-family:var(--mono);font-size:11.5px;color:var(--mute);line-height:1.7}
 /* phone HUD: the tools and the ride picker fold into the Menu button, vehicle-only bits hide on foot */
-#tMenu{display:none}
+#tMenu,#tRide{display:none}
+@media (orientation:landscape){body.touch #tRide{display:flex;align-items:center;position:fixed;left:calc(50% + 70px);top:calc(8px + env(safe-area-inset-top,0px));z-index:12;border:0;background:rgba(12,14,19,.6);box-shadow:inset 0 0 0 1.5px rgba(255,244,228,.24),0 6px 16px rgba(0,0,0,.3);border-radius:99px;padding:8px 14px;color:var(--paper);font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.06em;touch-action:manipulation}body.touch.paused #tRide,body.touch.scene #tRide{display:none}}
 body.touch #tMenu{display:flex;align-items:center;gap:7px;position:fixed;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top,0px));z-index:12;border:0;background:rgba(12,14,19,.6);box-shadow:inset 0 0 0 1.5px rgba(255,244,228,.24),0 6px 16px rgba(0,0,0,.3);border-radius:999px;padding:8px 16px 8px 12px;font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;touch-action:manipulation;transition:transform .09s ease-out}
 body.touch #tMenu svg{width:16px;height:16px;fill:none;stroke:var(--saffron);stroke-width:2.2;stroke-linecap:round}
 body.touch #tMenu:active{transform:translateX(-50%) scale(.94)}
@@ -609,6 +615,7 @@ body.ios:not(.standalone) #iosHint{display:block}
     <button data-mode="auto"><kbd>5</kbd><i class="mi" aria-hidden="true">🛺</i><span>Auto</span></button>
     <button data-mode="scooter"><kbd>6</kbd><i class="mi" aria-hidden="true">🛵</i><span>Scooter</span></button>
   </div>
+  <button id="tRide" aria-label="Change ride: walk or a vehicle"><span>🚶 Walk / 🚗 Ride</span></button>
   <button id="tMenu" aria-label="Menu: time, car, camera, sound, photo, full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5h14M5 12h14M5 16.5h9"/></svg><span>Menu</span></button>
   <div id="tools">
     <button id="bTime" title="Change time of day (T)"><kbd>T</kbd><span id="clock">07:24</span></button>
@@ -664,6 +671,7 @@ body.ios:not(.standalone) #iosHint{display:block}
 
 <div id="touch" hidden>
   <div id="joy"><div id="knob"></div></div>
+  <div id="dpad"><button id="dU" aria-label="Forward">▲</button><button id="dL" aria-label="Steer left">◀</button><button id="dR" aria-label="Steer right">▶</button><button id="dV" aria-label="Reverse">▼</button></div><div id="dRt"><button id="dB" aria-label="Brake">BRAKE</button><button id="dG" aria-label="Accelerate">GAS</button></div>
   <div id="tbtns">
     <!-- one column under the right thumb, top to bottom: View, Horn (in a vehicle), and the big corner button
          (Jump on foot; in a vehicle it is the speedometer, press to brake). To use something, tap the prompt. -->
@@ -673,6 +681,7 @@ body.ios:not(.standalone) #iosHint{display:block}
   </div>
 </div>
 
+<div id="tourFade" aria-hidden="true" style="position:fixed;inset:0;background:#000;opacity:1;pointer-events:none;transition:opacity .45s;z-index:0"></div>
 <div id="title">
   <div class="tWrap">
     <div class="eyebrow">Ahmedabad · 23.0245° N, 72.6908° E</div>
@@ -762,10 +771,11 @@ body.ios:not(.standalone) #iosHint{display:block}
   function sync(){
     var t=st.textContent||'';msg.textContent=t;
     if(/^Could not/.test(t)){boot.classList.add('err');document.getElementById('bootRetry').hidden=false}
-    var w=parseInt(bar.firstChild.style.width,10)||0;draw(w);pct.textContent=w+'%';
-    if(bar.classList.contains('done')||!go.disabled){draw(100);pct.textContent='100%';mo.disconnect();
-      setTimeout(function(){boot.classList.add('out');go.classList.add('ready');setTimeout(function(){boot.remove()},800)},900)}   /* hold the finished bridge a moment */
+    if(fin)return;if(bar.classList.contains('done')||!go.disabled){fin=1;mo.disconnect();(function end(){if(shown<99.9)return requestAnimationFrame(end);
+      setTimeout(function(){boot.classList.add('out');go.classList.add('ready');setTimeout(function(){boot.remove()},800)},500)})()}   /* hold the finished bridge a moment */
   }
+  var shown=0,fin=0,lt=performance.now();(function tick(){var now=performance.now(),dt=Math.min(.25,(now-lt)/1000);lt=now;var w=fin?100:parseFloat(bar.firstChild.style.width)||0;if(shown<w){shown=Math.min(w,shown+Math.max(12*dt,(w-shown)*Math.min(1,4*dt)));   /* by time, not frames: a slow device still catches up in about a second */
+      draw(shown);pct.textContent=shown.toFixed(1)+'%'}if(shown<100)requestAnimationFrame(tick)})();
   var mo=new MutationObserver(sync);
   mo.observe(st,{childList:true,characterData:true,subtree:true});
   mo.observe(bar,{attributes:true,subtree:true,attributeFilter:['style','class']});
@@ -2003,7 +2013,7 @@ function hitVehicle(x,z,fx,fz,hw,hl,tv){const [pl,pw]=PDIM[P.mode]||[1,.5],pfx=M
     if(pu<=0||pv<=0)continue;let mx,mz;if(pu<pv){const s=Math.sign(lu)||1;mx=fz*s*pu;mz=-fx*s*pu}else{const s=Math.sign(lv)||1;mx=fx*s*pv;mz=fz*s*pv}
     P.x+=mx;P.z+=mz;const L=Math.hypot(mx,mz)||1,nx=mx/L,nz=mz/L,vn=P.vx*nx+P.vz*nz;if(vn<0){P.vx-=nx*vn*1.3;P.vz-=nz*vn*1.3}pushed=true}
   if(pushed){const rel=Math.hypot(P.vx-fx*tv,P.vz-fz*tv);if(rel>5&&G.time-(G.lastHit||0)>.8){G.lastHit=G.time;crash(rel*.5);if(P.mode==='walk')knockDown(rel,fx*Math.sign(tv||1),fz*Math.sign(tv||1));if(P.mode!=='walk')addHeat(rel>9?1.3:.7,'You hit a vehicle. The traffic police saw that.')}}}
-function updateWorld(dt){const t=G.time;updateLandmarks(dt);updateCity(dt);updateMetro(dt);updateSignals(dt);if(water)water.material.uniforms.time.value+=dt*.5;if(typeof nightMats==='function')nightMats();updateWaypoint();updateNav(dt);if(RF)RF.update(dt);if(water){water.visible=Math.hypot(camera.position.x,camera.position.z)<5000;throttleMirror(water)}
+function updateWorld(dt){const t=G.time;updateLandmarks(dt);zooTick();updateCity(dt);updateMetro(dt);updateSignals(dt);if(water)water.material.uniforms.time.value+=dt*.5;if(typeof nightMats==='function')nightMats();updateWaypoint();updateNav(dt);if(RF)RF.update(dt);if(water){water.visible=Math.hypot(camera.position.x,camera.position.z)<5000;throttleMirror(water)}
   for(const f of FLAGS)f.rotation.y=Math.sin(t*2+f.position.x)*.4;
   // traffic along polylines (keep left)
   // queueing: a few times a second each vehicle learns who is directly ahead of it on the same road and direction, then holds a gap instead of driving through it
@@ -2668,6 +2678,7 @@ const MODES={car:{label:'Car',max:46,accel:12,brake:26,rev:9,grip:7.5,turn:1.75,
   cycle:{label:'Cycle',max:10.5,accel:3.4,brake:9,rev:1.5,grip:11,turn:2.6,cam:[4.8,1.0],step:.55,slope:.4},
   walk:{label:'Walk',max:6.0,cam:[4.1,.55],step:.6,slope:1.3}};
 const P={mode:'car',x:-141,y:W.CITY_Y,z:110,h:0,vx:0,vz:0,vy:0,fs:0,onGround:true,steer:0,lean:0,pitch:0,ph:0,state:'ok',stT:0,safe:{x:-141,y:W.CITY_Y,z:110,h:0},safeT:0,step:0};
+const DRV={l:0,r:0,u:0,v:0,g:0,b:0};   /* on-screen steering and gas buttons */
 const CAM={yaw:0,pitch:.2,off:0,mode:0,zoom:1,shake:0,pos:new T.Vector3(),look:new T.Vector3(),lastMouse:-9,orbit:0,fov:60};
 const CAMNAMES=['Chase cam','Far chase','First person','Cinematic'];
 const G={phase:'title',time:0,hour:17.78,hourT:17.78,lapse:false,night:0,envHour:-99,fogHour:-99,envT:0,muted:(()=>{try{return localStorage.getItem('singarva_sound')==='off'}catch(e){return false}})(),fpsN:0,fpsT:0,checkedFps:false,lastLoc:'',locT:0,revealKey:'',fwT:2,hornT:4};
@@ -2742,7 +2753,7 @@ function horn(){G.honkT=G.time+.6;if(!AU.ctx)return;const t=AU.ctx.currentTime;
   else if(P.mode==='auto'){for(const st of [0,.16,.32])tone('square',930,t+st,.11,.06,null,2600)}
   else{const base=P.mode==='car'?[415,523]:[620,740];for(const st of [0,.3]){tone('square',base[0],t+st,.22,.07,null,2200);tone('square',base[1],t+st,.22,.06,null,2200)}}}
 function updateAudio(dt){if(!AU.ctx)return;const t=AU.ctx.currentTime,spd=Math.abs(P.fs),m=P.mode;let f=40,gain=0,cut=500;
-  const thr=(keys.KeyW||keys.ArrowUp||TOUCH.y<-.3)?1:0;
+  const thr=(keys.KeyW||keys.ArrowUp||TOUCH.y<-.3||DRV.g||DRV.u)?1:0;
   if(P.state==='ok'&&m==='scooter'){f=62+spd*4.2;gain=.035+.05*thr;cut=700+spd*40+thr*500}
   else if(P.state==='ok'&&(m==='car'||m==='bike'||m==='auto')){const gears=m==='car'?[0,8,16,24,32,40,99]:m==='auto'?[0,4.5,9,13,99]:[0,7,14,21,28,99];let gi=1;while(spd>gears[gi])gi++;const r=(spd-gears[gi-1])/(gears[gi]-gears[gi-1]);
     if(m==='auto'){f=(26+r*30+gi*3)*(1+.08*Math.sin(t*38));gain=.06+.06*thr;cut=320+r*520+thr*420}
@@ -2764,11 +2775,12 @@ function updatePlayer(dt){
   const m=MODES[P.mode];
   if(P.state==='splash'){P.stT-=dt;P.y-=dt*.8;if(P.stT<0)resetToSafe();return}
   let ix=0,iy=0;if(keys.KeyW||keys.ArrowUp)iy+=1;if(keys.KeyS||keys.ArrowDown)iy-=1;if(keys.KeyD||keys.ArrowRight)ix+=1;if(keys.KeyA||keys.ArrowLeft)ix-=1;
-  if(TOUCH.on){ix+=TOUCH.x;iy-=TOUCH.y}ix=clamp(ix,-1,1);iy=clamp(iy,-1,1);
+  if(TOUCH.on){ix+=TOUCH.x;iy-=TOUCH.y}if(P.mode!=='walk'){ix+=DRV.r-DRV.l;iy+=Math.max(DRV.g,DRV.u)-DRV.v}ix=clamp(ix,-1,1);iy=clamp(iy,-1,1);
   if(bmOpen||G.garageOpen||G.cardOpen||G.photo){ix=iy=0;jumpPressed=false}
   if(P.act&&P.mode!=='walk'){P.act=null;clipStop()}
   if(P.act){if(P.act.k==='sit'&&(ix||iy||jumpPressed))standUp();ix=iy=0;jumpPressed=false}
-  const hb=keys.Space||TOUCH.jump;
+  const rev=P.mode!=='walk'&&TOUCH.jump&&document.body.classList.contains('drvBtns')&&P.fs<1.5;if(rev)iy=-1;   /* buttons layout: brake, and once stopped it reverses */
+  const hb=keys.Space||TOUCH.jump&&!rev||DRV.b&&P.mode!=='walk';
   P.slip=0;
   if(P.mode!=='walk'){
     const fx=Math.sin(P.h),fz=Math.cos(P.h),lx=Math.cos(P.h),lz=-Math.sin(P.h);
@@ -2849,7 +2861,9 @@ function splash(){ST.splash++;P.state='splash';P.stT=1.8;for(let i=0;i<220;i++){
 const _CT=new T.Vector3(),_CD=new T.Vector3(),_CV=new T.Vector3();
 function updateCamera(dt){
   const m=MODES[P.mode],sp=Math.hypot(P.vx,P.vz);
-  if(G.phase==='title'){CAM.orbit+=dt*.045;const a=CAM.orbit;CAM.pos.set(HOUSE.x+Math.sin(a)*75,32+Math.sin(a*.7)*6,HOUSE.z+Math.cos(a)*75);CAM.look.set(HOUSE.x,6,HOUSE.z);
+  if(G.phase==='title'){const sh=titleShots();if(sh.length){const D=8,k=Math.floor(G.time/D)%sh.length,f=(G.time%D)/D,e=f*f*(3-2*f),[a,b,l]=sh[k];   /* home screen: a slow loop past the city's sights, one shot each 8 s */
+      CAM.pos.set(a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e,a[2]+(b[2]-a[2])*e);CAM.look.set(l[0],l[1],l[2]);const fd=$('#tourFade');if(fd)fd.style.opacity=f<.06||f>.94?1:0}
+    else{CAM.orbit+=dt*.045;const a=CAM.orbit;CAM.pos.set(HOUSE.x+Math.sin(a)*75,32+Math.sin(a*.7)*6,HOUSE.z+Math.cos(a)*75);CAM.look.set(HOUSE.x,6,HOUSE.z)}
     camera.position.copy(CAM.pos);camera.lookAt(CAM.look);camera.fov=55;camera.updateProjectionMatrix();return}
   if(G.scene){sceneCamera();return}
   if(METRO.ride){metroCamera(dt);return}
@@ -2886,6 +2900,14 @@ function updateCamera(dt){
 let revealTO=0,toastTO=0;
 function reveal(a,b,c){if(G.scene)return;const r=$('#reveal');r.querySelector('.r0').textContent=a;r.querySelector('.r1').textContent=b;r.querySelector('.r2').textContent=c;r.classList.add('on');clearTimeout(revealTO);revealTO=setTimeout(()=>r.classList.remove('on'),3200)}
 function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(toastTO);toastTO=setTimeout(()=>t.classList.remove('on'),2600)}
+let TSHOTS=null;function titleShots(){if(TSHOTS)return TSHOTS;const s=[];   /* [from, to, look at], world metres */
+  if(RF){const R=(x,y,z)=>{const p=RL(x,z);return [p.x,y,p.z]},az=831.3;
+    s.push([R(-150,30,700),R(-60,22,730),R(0,4,az)]);                     /* riverfront and the Atal footbridge */
+    s.push([R(-110,45,540),R(-250,36,590),R(-190,0,az-150)])}           /* Flower Park */
+  if(LM_SIGN){const x=LM_SIGN.x,y=LM_SIGN.y,z=LM_SIGN.z;s.push([[x+32,y+27,z-22],[x+26,y+23,z+22],[x,y+2,z]])   /* from the land side (the letters read from there), above the promenade trees */}   /* I love Amdavad */
+  if(KANK){const{x,z,R}=KANK;s.push([[x+R*.8,32,z+110],[x+R*.7,26,z-110],[x,3,z]])}
+  if(ZOO){const{x,z}=ZOO;s.push([[x+70,24,z+110],[x-40,18,z+100],[x,0,z]])}   /* the zoo */   /* Kankaria lake and Nagina Wadi, next to the zoo */
+  if(s.length)TSHOTS=s;return s}
 function updateHUD(dt){updateHint();drawBubbles(dt);if(G.cardCls!==!!G.cardOpen){G.cardCls=!!G.cardOpen;document.body.classList.toggle('cardOpen',G.cardCls)}if(G.hudMode!==P.mode){G.hudMode=P.mode;document.body.classList.toggle('walking',P.mode==='walk');$('#tJump .tl').textContent=P.mode==='walk'?'Jump':'Brake'}
   // on foot the forward speed (fs) stays 0, the body moves by vx/vz: read that, so walking and running show on the dial
   const kmh=Math.round((P.mode==='walk'?Math.hypot(P.vx,P.vz):Math.abs(P.fs))*3.6);$('#spd').textContent=kmh;$('#arc').setAttribute('stroke-dasharray',`${Math.min(245,kmh/(MODES[P.mode].max*3.6)*245)} 400`);
@@ -3163,6 +3185,7 @@ if(isTouch){const joy=$('#joy'),knob=$('#knob');let jid=null;
   const zoneHit=e=>e.clientX<innerWidth*.42&&e.clientY>innerHeight*.34;
   const startAt=e=>{jid=e.pointerId;const w=joy.offsetWidth,h=joy.offsetHeight;joy.style.left=clamp(e.clientX-w/2,4,innerWidth-w-4)+'px';joy.style.top=clamp(e.clientY-h/2,4,innerHeight-h-4)+'px';joy.style.bottom='auto';joy.classList.add('float');TOUCH.on=true;mv(e)};
   // the six tools fold into the Menu button; so does the ride picker, which closes once a ride is picked
+  $('#tRide').addEventListener('click',()=>{document.body.classList.remove('toolsOpen');document.body.classList.add('modesOpen')});
   $('#tMenu').addEventListener('click',()=>{document.body.classList.remove('toolsOpen','modesOpen');pausePanel()});
   $('#tools').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='bTime')setTimeout(()=>document.body.classList.remove('toolsOpen'),150)});
   $('#modes').addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>document.body.classList.remove('modesOpen'),150)});
@@ -3170,6 +3193,9 @@ if(isTouch){const joy=$('#joy'),knob=$('#knob');let jid=null;
   document.querySelectorAll('#tbtns button').forEach(b=>{const up=()=>b.classList.remove('dn');b.addEventListener('pointerdown',()=>{b.classList.add('dn');try{if(navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))navigator.vibrate(8)}catch(err){}});['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,up))});
   const tj=$('#tJump');tj.addEventListener('pointerdown',()=>{TOUCH.jump=true;jumpPressed=true});tj.addEventListener('pointerup',()=>TOUCH.jump=false);tj.addEventListener('pointercancel',()=>TOUCH.jump=false);
   $('#tHorn').addEventListener('pointerdown',horn);
+  for(const [id,k] of [['dL','l'],['dR','r'],['dU','u'],['dV','v'],['dG','g'],['dB','b']]){const b=$('#'+id),on=v=>e=>{DRV[k]=v;b.classList.toggle('dn',!!v);if(v)try{b.setPointerCapture(e.pointerId)}catch(err){}};b.addEventListener('pointerdown',on(1));for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,on(0))}
+  const drvSet=v=>{let m=v;try{if(m)localStorage.setItem('drvLay',m);else m=localStorage.getItem('drvLay')||(IS_PHONE?'stick':'buttons')}catch(err){m=m||'stick'}document.body.classList.toggle('drvBtns',m==='buttons');$('#pDrv').textContent='Driving: '+(m==='buttons'?'buttons':'stick')};drvSet();$('#pDrv').hidden=false;
+  $('#pDrv').addEventListener('click',()=>drvSet(document.body.classList.contains('drvBtns')?'stick':'buttons'));
   // there is no Use button: a tap on the prompt ("Tap here · ...") does what the prompt says
   $('#prompt').addEventListener('pointerdown',e=>{e.preventDefault();if(G.scene){nextLine();return}if(nearUse&&['story','estate','talk','job','boat','ashore','bell','scooter','show','food','bus','busride','sit','stand','metro','metroride','busstop','brts'].includes(nearUse.k))useNearby();else if(P.mode!=='walk'||nearParked())enterExit();else useNearby()});
   // the ride picker opens from Menu > Change ride, and a tap anywhere outside it closes it again
@@ -3223,9 +3249,11 @@ document.querySelectorAll('#pickCar .chip').forEach(b=>b.onclick=()=>{document.q
   startMode='car';document.querySelectorAll('#pickMode .chip').forEach(c=>c.classList.toggle('on',c.dataset.v==='car'));selectCar(startCar,true)});
 $('#go').onclick=start;
 $('#sub').addEventListener('pointerdown',()=>{if(G.scene)nextLine()});$('#sub').style.pointerEvents='auto';
-$('#fsBtn').onclick=()=>goFullscreen();$('#bFs').onclick=()=>goFullscreen(!isFullscreen());$('#rotOk').onclick=()=>document.body.classList.add('portraitOk');
+$('#fsBtn').onclick=()=>goFullscreen();$('#bFs').onclick=()=>goFullscreen(!isFullscreen());$('#rotOk').onclick=()=>{clearInterval(rotT);document.body.classList.add('portraitOk')};
+/* portrait choice expires after 5 s: the button goes and the game waits in landscape (browsers allow rotating only after a tap, so the player turns the phone) */
+let rotN=5,rotT=null;if(IS_PHONE&&matchMedia('(orientation:portrait)').matches){const rb=$('#rotOk'),rl=()=>rb.textContent='Play in portrait anyway ('+rotN+')';rl();rotT=setInterval(()=>{if(--rotN>0)return rl();clearInterval(rotT);rb.remove()},1000)}
 function start(){if(G.phase==='play')return;initAudio();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();if(IS_PHONE&&CAN_FS)goFullscreen();if(IS_PHONE&&quality==='high')setQuality('low');
-  G.phase='play';$('#title').classList.add('gone');setTimeout(()=>$('#title').hidden=true,1000);$('#hud').hidden=false;if(isTouch)$('#touch').hidden=false;
+  G.phase='play';{const fd=$('#tourFade');if(fd)fd.remove()}$('#title').classList.add('gone');setTimeout(()=>$('#title').hidden=true,1000);$('#hud').hidden=false;if(isTouch)$('#touch').hidden=false;
   setMode(startMode,true);if(startCar)selectCar(startCar,false);CAM.yaw=P.h;G.swoop=2.2;G.fpsN=0;G.fpsT=0;canvas.focus();
   setTimeout(()=>$('#help').classList.add('fade'),14000);esStart();storyBegin();ST.t0=performance.now()}
 function greet(){const h=((G.hourT%24)+24)%24;const g=h<11.5?['Good morning','સુપ્રભાત']:h<16?['Good afternoon','શુભ બપોર']:h<19.5?['Good evening','શુભ સાંજ']:['Night in the gam','શુભ રાત્રિ'];reveal('Singarva · સિંગરવા',g[0],g[1]);
@@ -3931,7 +3959,7 @@ function locate(x,z,y){const ax=Math.abs(x),side=x<0?'West bank':'East bank',ar=
 // Our own models of the city's famous places, built here from simple solids and canvas-drawn textures, standing at their real
 // positions: latitude/longitude -> game metres (x east, z south) from Singarva (23.0245 N, 72.6908 E), the frame the maps use.
 const GEO0={lat:23.0245,lon:72.6908},geoXZ=(lat,lon)=>[(lon-GEO0.lon)*111320*Math.cos(GEO0.lat*Math.PI/180),-(lat-GEO0.lat)*110574];
-const LM=[];let LM_T=0,LM_SIGN=null,KANK=null;
+const LM=[];let LM_T=0,LM_SIGN=null,KANK=null,ZOO=null;
 const oCol=(x,z,hw,hd,ry,top)=>orientedCol(x,z,hw*2,hd*2,ry,top);   // colliders here are given by half sizes
 // a riverfront building footprint (riverfront.json, metres from the river centre line) that stands where a landmark goes is left out
 const LM_CLEAR=[[671,-272,22]];   // Sidi Saiyyed's mosque
@@ -4040,6 +4068,46 @@ function buildSidiSaiyyed(x,z,ry){const g=new T.Group(),bd=new Builder(),L=(u,y,
   oCol(x,z,12,8,ry,.8);
   return lmAdd({key:'sidi',name:'Sidi Saiyyed ni Jali',sub:'Lal Darwaja · old city',guj:'સીદી સૈયદની જાળી',x,z,r:20,vis:900,g})}
 
+// ---------- Kamla Nehru Zoo: twelve fenced enclosures; the animals (assets/zoo/zoo_animals.glb, 6 MB) load only when you come near ----------
+const ZOOC={lion:['#c8975a','#eedcb8','#5a3c22',0],lioness:['#c9a06a','#efe0c2','#5a3c22',0],tiger:['#d9822b','#f3eadb','#1a1410',1],leopard:['#d9a457','#f2e6cc','#241a12',2],
+  chital:['#b5733c','#f0e6d2','#3e2a1a',3],blackbuck:['#2b2420','#f2ede4','#111111',0],blackbuck_doe:['#b8834e','#f2ede4','#2a2018',0],nilgai:['#6b6e75','#e8e4dc','#222222',0],nilgai_cow:['#b07a46','#ece3d4','#2a2018',0],
+  wild_ass:['#b89a78','#ede4d6','#4a3a2c',0],elephant:['#7d7670','#8a837d','#4f4a46',0],hippo:['#6f6262','#b98a80','#3b3232',0],bear:['#1e1b19','#d8c8a8','#111111',0],crocodile:['#4d5a3a','#a8a477','#262b1d',0],
+  python:['#8a7a55','#d8ccaa','#3a301c',2],tortoise:['#6e5a3c','#a89070','#3a2e1e',0],jackal:['#a88a5c','#e8dcc4','#3e3024',0],monkey:['#b8b2a6','#e6e2da','#1d1b1a',0],peacock:['#1f4fa8','#2f7f6f','#0d1a2e',0,'#2c8a5a'],
+  peahen:['#7b6a55','#e8e0d0','#2f5f50',0],pelican:['#f2efe8','#ffffff','#2a2a2a',0,'#f0c040'],crane:['#a7adb3','#c9cdd0','#444444',0,'#c8463a'],emu:['#5a4a3c','#7a6a5a','#2a221c',0]};
+const zooKey=n=>ZOOC[n]?n:n.replace(/_(lie|stag|walk|display)$/,'');
+function zooMat(n){const c=ZOOC[zooKey(n)]||['#9a8a70','#d8ccb0','#333333',0],m=new T.MeshStandardMaterial({roughness:.9,vertexColors:true});m.customProgramCacheKey=()=>'zoocoat';
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uC:{value:C(c[0])},uP:{value:C(c[1])},uD:{value:C(c[2])},uK:{value:c[3]}});
+    sh.vertexShader='varying vec3 vP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;');
+    /* the model's vertex colours say where: r pale (belly, throat), g dark (tips, muzzle), b where a coat pattern may go */
+    sh.fragmentShader='uniform vec3 uC,uP,uD;uniform float uK;varying vec3 vP;\n'+sh.fragmentShader.replace('#include <color_fragment>',
+      'vec3 zc=mix(uC,uP,vColor.r);float n=0.;if(uK>.5&&uK<1.5)n=step(.55,sin(vP.z*13.+sin(vP.y*7.+vP.x*5.)*2.)*.5+.5);else if(uK>1.5){vec3 q=vP*(uK>2.5?11.:8.);n=step(.45,abs(sin(q.x)*sin(q.y*1.3)*sin(q.z)));}\n'+
+      'zc=uK>2.5?mix(zc,uP,n*vColor.b):mix(zc,uD,n*vColor.b);zc=mix(zc,uD,vColor.g);diffuseColor.rgb*=zc;')};return m}
+const ZOOPENS=[['Lions','sand',[['lion',1],['lioness',1],['lioness_lie',1]]],['Tigers','grass',[['tiger',1],['tiger_lie',1]]],['Leopards','grass',[['leopard',1],['leopard_lie',1]]],['Elephants','sand',[['elephant',2]]],
+  ['Hippos','pond',[['hippo',2]]],['Crocodiles','pond',[['crocodile',3],['python',1],['tortoise',3]]],['Sloth bears','grass',[['bear',2]]],['Chital','grass',[['chital',3],['chital_stag',1],['chital_lie',2]]],
+  ['Blackbuck and nilgai','grass',[['blackbuck',1],['blackbuck_doe',2],['blackbuck_lie',1],['nilgai',1],['nilgai_cow',1]]],['Wild ass and emu','sand',[['wild_ass',3],['emu',2]]],['Birds','pond',[['peacock',1],['peacock_display',1],['peahen',2],['crane',2],['pelican',3]]],['Monkeys and jackals','grass',[['monkey',3],['monkey_walk',2],['jackal',2]]]];
+function buildZoo(x,z){const g=new T.Group(),bd=new Builder(),PW=48,PD=42,GAP=8,NC=4,W0=NC*PW+(NC-1)*GAP,D0=3*PD+2*GAP;ZOO={x,z,pens:[],g,req:false};
+  bd.add('c',new T.BoxGeometry(W0+16,.12,D0+16),'#cdbfa6',M4(x,.06,z));
+  ZOOPENS.forEach(([name,kind,list],i)=>{const px=x-W0/2+PW/2+(i%NC)*(PW+GAP),pz=z-D0/2+PD/2+Math.floor(i/NC)*(PD+GAP);
+    bd.add('c',new T.BoxGeometry(PW-1,.1,PD-1),kind==='sand'?'#d9c08f':'#6a9a48',M4(px,.13,pz));
+    if(kind==='pond'){const pg=new T.CircleGeometry(9,20);pg.rotateX(-Math.PI/2);bd.add('c',pg,'#3b6f86',M4(px+8,.2,pz+5))}
+    for(const [fx,fz,w,d] of [[px,pz-PD/2,PW,.3],[px,pz+PD/2,PW,.3],[px-PW/2,pz,.3,PD],[px+PW/2,pz,.3,PD]]){bd.add('c',new T.BoxGeometry(w,1.1,d),'#9a8f80',M4(fx,.55,fz));bd.add('m',new T.BoxGeometry(w,.08,d+.04),'#3a3f44',M4(fx,1.7,fz));
+      for(let k=0;k<=Math.max(w,d)/4;k++){const t=k*4-Math.max(w,d)/2;bd.add('m',new T.BoxGeometry(.06,.7,.06),'#3a3f44',M4(w>d?fx+t:fx,1.35,w>d?fz:fz+t))}addCol({x0:fx-w/2,x1:fx+w/2,z0:fz-d/2,z1:fz+d/2,top:1.8})}
+    for(const [tx,tz] of [[px-PW/2+5,pz-PD/2+5],[px+PW/2-6,pz-PD/2+7]]){bd.add('c',new T.CylinderGeometry(.25,.35,3,6),'#6b4a32',M4(tx,1.5,tz));bd.add('c',new T.IcosahedronGeometry(2.6,0),'#3f7a3a',M4(tx,4.2,tz))}
+    ZOO.pens.push({name,kind,list,px,pz,PW,PD})});
+  const gz=z+D0/2+8.5;for(const s of [-1,1]){bd.add('c',new T.BoxGeometry(1.4,5,1.4),'#c9a46b',M4(x+s*6,2.5,gz));oCol(x+s*6,gz,.7,.7,0,5)}bd.add('c',new T.BoxGeometry(13.4,1,1),'#c9a46b',M4(x,5.4,gz));
+  const sg=new T.Mesh(new T.PlaneGeometry(10,1.6),new T.MeshBasicMaterial({map:boardTex('Kamla Nehru Zoo','કમલા નહેરુ પ્રાણી સંગ્રહાલય','#2f6b35')}));sg.position.set(x,4.1,gz+.75);g.add(sg);
+  for(const k in bd.p){const mm=bd.mesh(k,k==='m'?VCM:VC);if(mm)g.add(mm)}
+  return lmAdd({key:'zoo',name:'Kamla Nehru Zoo',sub:'Kankaria · zoo',guj:'કમલા નહેરુ પ્રાણી સંગ્રહાલય',x,z,r:132,vis:1500,g})}
+function zooTick(){if(!ZOO||ZOO.req||Math.hypot(camera.position.x-ZOO.x,camera.position.z-ZOO.z)>900)return;ZOO.req=true;
+  new T.GLTFLoader().load('assets/zoo/zoo_animals.glb',gl=>zooPlace(gl.scene),undefined,e=>console.warn('zoo animals',e))}
+function zooPlace(root){const mats={},rnd=mulberry(4242),BIRD=/^(peacock|peahen|pelican|crane|emu)/,WET=/^(hippo|crocodile|pelican)/;
+  root.traverse(o=>{if(o.isMesh&&o.material&&!/^(coat)$/.test(o.material.name))o.material.vertexColors=false});
+  for(const p of ZOO.pens)for(const [nm,cnt] of p.list){const base=root.getObjectByName(nm);if(!base)continue;
+    if(!mats[nm])mats[nm]=zooMat(nm);const alt=(ZOOC[zooKey(nm)]||[])[4];
+    const bb=new T.Box3().setFromObject(base),lift=BIRD.test(nm)?-bb.min.y:0;   /* birds come without legs below the body: rest them on the ground */
+    for(let k=0;k<cnt;k++){const a=base.clone();a.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;if(o.material.name==='coat')o.material=mats[nm];else if(o.material.name==='alt'&&alt)o.material=new T.MeshStandardMaterial({color:C(alt),roughness:.8})});
+      let ax,az;if(WET.test(nm)&&p.kind==='pond'){const t=rnd()*6.3,r=rnd()*7;ax=p.px+8+Math.cos(t)*r;az=p.pz+5+Math.sin(t)*r}else{ax=p.px+(rnd()-.5)*(p.PW-10);az=p.pz+(rnd()-.5)*(p.PD-10);if(p.kind==='pond'&&Math.hypot(ax-p.px-8,az-p.pz-5)<10)az=p.pz-12}
+      a.position.set(ax,.18+lift,az);a.rotation.y=rnd()*6.3;ZOO.g.add(a)}}}
 // ---------- Kankaria Lake: a 34-sided lake with a stone promenade, a tree ring, the Nagina Wadi island and its causeway ----------
 function buildKankaria(x,z){const g=new T.Group(),bd=new Builder(),R=370,isl=58,cw=5,SIDES=34;KANK={x,z,R,isl,cw};
   const poly=[];for(let i=0;i<SIDES;i++){const a=i/SIDES*Math.PI*2;poly.push([Math.cos(a)*R,Math.sin(a)*R])}
@@ -4141,7 +4209,7 @@ function buildLandmarks(){try{
     for(const q of seats){if(n>=cap||rnd()<.45)continue;const kind=rnd()<.5?'man':'woman';if(!PEOPLE[kind])continue;const H=crowdRig(kind);
       const cx=q.x-Math.sin(q.ry)*.41,cz=q.z-Math.cos(q.ry)*.41;H.root.position.set(cx,0,cz);H.root.rotation.y=q.ry;poseRide(H,.5,.05,.1);H.root.updateMatrixWorld(true);m.g.add(H.root);q.taken=true;n++}}
   {const [x,z]=geoXZ(23.0270,72.5810);buildSidiSaiyyed(x,z,0)}
-  {const [x,z]=geoXZ(23.0066,72.6015);buildKankaria(x,z)}
+  {const [x,z]=geoXZ(23.0066,72.6015);buildKankaria(x,z);buildZoo(x+444,z+464)}   /* Kamla Nehru Zoo: south-east of the lake, outside the toy train's ring and clear of the diagonal main road to its north-west */
   {const [x,z]=geoXZ(23.0917,72.5975);buildStadium(x,z)}
   {const [x,z]=geoXZ(23.1667,72.5805);buildAdalaj(x,Math.max(z,-15300),Math.PI/2)}   /* 420 m south of the real spot: the world's ground ends 15.6 km north */
 }catch(e){console.warn('landmarks',e)}}
@@ -4154,7 +4222,7 @@ function landmarkCards(add){for(const l of LM){if(!l.name)continue;let x=l.x,z=l
   else if(l.key==='stadium'){z=l.z+235;h=Math.PI}
   else if(l.key==='adalaj'){x=l.x+42;h=-Math.PI/2}
   else if(l.key==='cb'){x=l.x-13;h=Math.PI/2}   // inside the gate, facing the station
-  const d={amdavad:'The sign on the riverfront',manek:'Night food market',sidi:'The tree-of-life jali',kankaria:'Lake promenade and Nagina Wadi',stadium:'Motera cricket ground',adalaj:'Stepwell of 1499',cb:'Report to Inspector Vikram'}[l.key];
+  const d={amdavad:'The sign on the riverfront',manek:'Night food market',sidi:'The tree-of-life jali',kankaria:'Lake promenade and Nagina Wadi',zoo:'Lions, tigers, elephants and birds',stadium:'Motera cricket ground',adalaj:'Stepwell of 1499',cb:'Report to Inspector Vikram'}[l.key];
   add(l.name,l.guj,d,x,z,true,h)}}
 // ================= THE REAL CITY CORE =================
 // Every OpenStreetMap building and street of the old city, Kankaria, both banks and the west out to Vastrapur (map/city.json, made by
@@ -4312,13 +4380,13 @@ function roadLevels(S,wid,rank,floor){const N=wid.length,adj=Array.from({length:
 // on top swapped with distance. Rank follows the bias, so the two agree: city streets (lanes lowest), then village lanes, streets,
 // highways on top. A road that crosses a lake or river (a bridge drawn at grade) starts above the water, which lies at 5 cm.
 const roadRank=k=>({tru:2,mot:2,ter:1,pri:1,sec:1,con:1})[k]||0,cityPts=r=>{const pts=[];let x=r[1]/10,z=r[2]/10;pts.push([x,z]);for(let i=3;i<r.length;i+=2){x+=r[i]/10;z+=r[i+1]/10;pts.push([x,z])}return pts};
-let ROADLV=null,ROADJX=null;const ROADST=.004;
+let ROADLV=null,ROADJX=null;const ROADST=.008;
 function roadLadder(){if(ROADLV)return;const VR=[...MAPV.roads,...(MAPR?MAPR.roads:[])],CR=CITYD?CITYD.r:[],S=[],wid=[],rank=[],floor=[];
   const wet=(MAPR?MAPR.water:[]).map(w=>{const q=[];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<w.p.length;i+=2){const x=w.p[i],z=w.p[i+1];q.push([x,z]);x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}return {q,x0,x1,z0,z1}});
   VR.forEach((r,ri)=>{let fl=0;for(let i=2;i<r.length-2;i+=2){S.push([r[i],r[i+1],r[i+2],r[i+3],ri]);const mx=(r[i]+r[i+2])/2,mz=(r[i+1]+r[i+3])/2;if(!fl&&wet.some(w=>mx>w.x0&&mx<w.x1&&mz>w.z0&&mz<w.z1&&pip(w.q,mx,mz)))fl=9}
     wid.push(2*Math.hypot(Math.min(r[0]/2,2),r[0]/2));rank.push(4+roadRank(r[1]));floor.push(fl)});   /* width: these ribbons run on past each end by min(w/2,2), so it is the corner's reach that counts; floor 9: 5.6 cm */
-  CR.forEach((r,ci)=>{const p=cityPts(r);for(let i=1;i<p.length;i++)S.push([p[i-1][0],p[i-1][1],p[i][0],p[i][1],VR.length+ci]);wid.push([14,10,6.5,4][r[0]]);rank.push(3-r[0]);floor.push(0)});
-  const {lev,NL,JX}=roadLevels(S,wid,rank,floor);ROADJX=JX.filter(j=>j[2][4]<VR.length&&j[3][4]<VR.length).map(j=>[...j,VR[j[2][4]],VR[j[3][4]]]);console.assert(NL<=21,'road ladder: taller than the 10 cm the roads had before');
+  CR.forEach((r,ci)=>{const p=cityPts(r);for(let i=1;i<p.length;i++)S.push([p[i-1][0],p[i-1][1],p[i][0],p[i][1],VR.length+ci]);wid.push(CITYD.w&&CITYD.w[ci]?CITYD.w[ci]/10:[14,10,6.5,4][r[0]]);rank.push(3-r[0]);floor.push(0)});
+  const {lev,NL,JX}=roadLevels(S,wid,rank,floor);ROADJX=JX.filter(j=>j[2][4]<VR.length&&j[3][4]<VR.length).map(j=>[...j,VR[j[2][4]],VR[j[3][4]]]);console.assert(NL<=21,'road ladder: taller than 17 cm');
   ROADLV=new Map(VR.map((r,i)=>[r,lev[i]]));if(CITYD)CITYD.lv=lev.subarray(VR.length)}
 // Junction patches for the village and highway roads one buildRoads call draws. Over each crossing of two roads (at 20 degrees or more),
 // bare surface wherever one road's carriageway lies inside the other's ribbon, so neither road's footpath or edge strip shows across
@@ -4348,11 +4416,12 @@ function roadPatches(roads){const cur=new Set(roads),o=[0,1,2].map(()=>({p:[],u:
   return o}
 // decode the delta-packed footprints and streets once
 function cityPrep(){const tiles=CITY.tiles,T2=CITY.T,key=(x,z)=>Math.floor(x/T2)+','+Math.floor(z/T2),tile=k=>{let t=tiles.get(k);if(!t){t={k,b:[],r:[],built:false,g:null};tiles.set(k,t)}return t};
-  for(let bi=0;bi<CITYD.b.length;bi++){const b=CITYD.b[bi];const pts=[];let x=b[2]/10,z=b[3]/10;pts.push([x,z]);for(let i=4;i<b.length;i+=2){x+=b[i]/10;z+=b[i+1]/10;pts.push([x,z])}
+  const CSKIP=new Set(CITYD.skip||[]);   /* footprints lying across a street's carriageway */
+  for(let bi=0;bi<CITYD.b.length;bi++){if(CSKIP.has(bi))continue;const b=CITYD.b[bi];const pts=[];let x=b[2]/10,z=b[3]/10;pts.push([x,z]);for(let i=4;i<b.length;i+=2){x+=b[i]/10;z+=b[i+1]/10;pts.push([x,z])}
     let cx=0,cz=0;for(const p of pts){cx+=p[0];cz+=p[1]}cx/=pts.length;cz/=pts.length;if(landmarkAt(cx,cz)||metroBlocks(pts))continue;
     const t=tile(key(cx,cz));t.b.push({h:b[0]/10,s:b[1],pts,cx,cz,ty:BTYPE?BTYPE.t[bi]:'.',nm:BTYPE&&BTYPE.n?BTYPE.n[bi]:null});const [x0,z0]=t.k.split(',').map(Number);t.cx=(x0+.5)*T2;t.cz=(z0+.5)*T2}
   roadLadder();for(const [ci,r] of CITYD.r.entries()){const pts=cityPts(r);
-    const m=pts[pts.length>>1];if(landmarkAt(m[0],m[1]))continue;const t=tile(key(m[0],m[1]));t.r.push({c:r[0],pts,lv:CITYD.lv[ci]});
+    const m=pts[pts.length>>1];if(landmarkAt(m[0],m[1]))continue;if(ZOO&&pts.some(p=>Math.abs(p[0]-ZOO.x)<118&&Math.abs(p[1]-ZOO.z)<86))continue;   /* no street through the zoo's pens */const t=tile(key(m[0],m[1]));t.r.push({c:r[0],pts,lv:CITYD.lv[ci],w:CITYD.w&&CITYD.w[ci]?CITYD.w[ci]/10:0});
     // the minimap's near view and the overview map show the real streets too
     for(let i=1;i<pts.length;i++){const a=pts[i-1],q=pts[i],k=rgk((a[0]+q[0])/2,(a[1]+q[1])/2);if(!CSEG.has(k))CSEG.set(k,[]);CSEG.get(k).push([a,q,[12,9,6,4][r[0]]])}   /* own index: traffic reads RSEG */
     if(typeof regionC!=='undefined'&&regionC&&MAPR){const g=regionC.getContext('2d'),XR=MAPR.west,ZR=MAPR.bounds[1];g.strokeStyle=r[0]<2?MAPCOL.main:MAPCOL.minor;g.lineWidth=r[0]<2?1.4:.8;g.beginPath();pts.forEach((p,i)=>i?g.lineTo((p[0]+XR)*RS,(p[1]+ZR)*RS):g.moveTo((p[0]+XR)*RS,(p[1]+ZR)*RS));g.stroke()}const [x0,z0]=t.k.split(',').map(Number);t.cx=(x0+.5)*T2;t.cz=(z0+.5)*T2}
@@ -4371,9 +4440,9 @@ function* cityTileGen(t){const M=cityMats(),g=new T.Group(),rnd=mulberry(t.k.len
     walls=[[],[],[],[]].map(()=>({p:[],n:[],u:[],c:[]})),roof={p:[],n:[],c:[]},prop={p:[],n:[],c:[]},signs=[],tanks=[],col=new T.Color();let nb=0;
   scene.add(g);t.g=g;
   for(const b of t.b){if((++nb&15)===0&&performance.now()>CITY.dl)yield;const P=b.pts,n=P.length,h=b.h,bs=bstyle(b,rnd),tint=col.set(bs.c),W=walls[bs.s];
-    let run=0;
+    let run=0,ar=0;for(let i=0;i<n;i++){const a=P[i],q=P[(i+1)%n];ar+=a[0]*q[1]-q[0]*a[1]}const ws=ar>0?1:-1;
     for(let i=0;i<n;i++){const a=P[i],q=P[(i+1)%n],dx=q[0]-a[0],dz=q[1]-a[1],L=Math.hypot(dx,dz);if(L<.05)continue;
-      let nx=dz/L,nz=-dx/L;const mx=(a[0]+q[0])/2-b.cx,mz=(a[1]+q[1])/2-b.cz;const out=nx*mx+nz*mz>=0;if(!out){nx=-nx;nz=-nz}
+      const nx=dz/L*ws,nz=-dx/L*ws;   /* counter-clockwise (area > 0): outside is to the right of each edge */
       const A=[a[0],0,a[1]],B=[q[0],0,q[1]],Cc=[q[0],h,q[1]],D=[a[0],h,a[1]],u0=run/7,u1=(run+L)/7,v1=h/6.4;run+=L;
       // triangle (A,B,C) faces (-dz,0,dx); use that order when it is the outward side
       const tri=(-dz*nx+dx*nz)>0?[[A,u0,0],[B,u1,0],[Cc,u1,v1],[A,u0,0],[Cc,u1,v1],[D,u0,v1]]:[[A,u0,0],[Cc,u1,v1],[B,u1,0],[A,u0,0],[D,u0,v1],[Cc,u1,v1]];
@@ -4400,7 +4469,7 @@ function* cityTileGen(t){const M=cityMats(),g=new T.Group(),rnd=mulberry(t.k.len
   if(tanks.length){const im=new T.InstancedMesh(M.tankGeo,M.tank,tanks.length),mt=new T.Matrix4();tanks.forEach((p,i)=>im.setMatrixAt(i,mt.makeTranslation(p[0],p[1],p[2])));im.computeBoundingSphere&&im.computeBoundingSphere();im.layers.set(1);g.add(im)}
   // streets: ribbons with mitred joints; main streets carry lane markings
   const RW=[14,10,6.5,4],road=[{p:[],n:[],u:[]},{p:[],n:[],u:[]}];let nr=0;
-  for(const r of t.r){if((++nr&31)===0&&performance.now()>CITY.dl)yield;const P=r.pts,w=RW[r.c]/2,d=road[r.c<=1?0:1],y=.02+r.lv*ROADST;let acc=0;   /* r.lv: this street's level on the road ladder (roadLadder): no road touching it shares it, main streets lie above the lanes they meet, highways above both */
+  for(const r of t.r){if((++nr&31)===0&&performance.now()>CITY.dl)yield;const P=r.pts,w=(r.w||RW[r.c])/2,d=road[r.c<=1?0:1],y=.02+r.lv*ROADST;let acc=0;   /* r.lv: this street's level on the road ladder (roadLadder): no road touching it shares it, main streets lie above the lanes they meet, highways above both */
     const side=i=>{const a=P[Math.max(0,i-1)],q=P[Math.min(P.length-1,i+1)];let dx=q[0]-a[0],dz=q[1]-a[1];const L=Math.hypot(dx,dz)||1;return [-dz/L*w,dx/L*w]};
     for(let i=0;i<P.length-1;i++){const a=P[i],q=P[i+1],sa=side(i),sb=side(i+1),L=Math.hypot(q[0]-a[0],q[1]-a[1]),v0=acc/(2*w),v1=(acc+L)/(2*w);acc+=L;
       const A=[a[0]+sa[0],y,a[1]+sa[1]],B=[a[0]-sa[0],y,a[1]-sa[1]],Cq=[q[0]+sb[0],y,q[1]+sb[1]],D=[q[0]-sb[0],y,q[1]-sb[1]];
@@ -6684,16 +6753,17 @@ $('#bkClose').addEventListener('click',closeEstate);
 $('#pEstate').addEventListener('click',()=>{pausePanel(false);estateBook()});
 
 // ================= INIT =================
-function init(){
+async function init(){
+  const step=(f,t)=>{lpBar(f);if(t)$('#status').textContent=t;return new Promise(r=>setTimeout(r,16))};   /* let the page draw the bar between build stages */
   try{
-    if(CITYD)metroPrep();      // the lines must exist before any building is placed
-    buildVillage();
+    if(CITYD)metroPrep();await step(.82,'Building the city…');      // the lines must exist before any building is placed
+    buildVillage();await step(.86);
     const add=(k,mat)=>{const m=B.mesh(k,mat);if(m)scene.add(m)};
-    add('conc',VC);add('stone',VC);add('wood',VC);add('steel',VCM);
-    buildPlayer();buildPeds();buildTraffic();buildSignals();buildSkyLife();
+    add('conc',VC);add('stone',VC);add('wood',VC);add('steel',VCM);await step(.88,'Bringing in the people and traffic…');
+    buildPlayer();buildPeds();buildTraffic();buildSignals();buildSkyLife();await step(.9);
     try{const li=+localStorage.getItem('rajuLook')||0;if(li>0&&li<LOOKS.length){lookI=li;const n=rajuLook(li);if(n)$('#pLook').textContent='Shirt · '+n}}catch(e){}   /* the shirt you chose last time */
     sparks=particles(4000,2.6);splashP=particles(1500,.6);
-    buildTasks();buildPatang();buildMap();if(MAPR)buildRegionMap();buildNavGraph();initBigMap();buildLandmarks();if(CITYD){cityPrep();buildMetro()}buildStory();buildEstate();buildPlaces();buildMarket();buildBusRoute();
+    buildTasks();buildPatang();buildMap();if(MAPR)buildRegionMap();await step(.92,'Drawing the map…');buildNavGraph();initBigMap();await step(.94,'Raising the landmarks…');buildLandmarks();await step(.96);if(CITYD){cityPrep();buildMetro()}await step(.97);buildStory();buildEstate();buildPlaces();buildMarket();buildBusRoute();
     // the day starts on the Sabarmati Riverfront promenade, looking out over the river (home is a ride east, in Singarva)
     let [sx,sz]=LW(HOUSE.x,HOUSE.z,HOUSE.ry,.8,15.5),sy=0,sh=HOUSE.ry+Math.PI;
     if(LM_SIGN){sx=LM_SIGN.x+8;sz=LM_SIGN.z+4;sy=LM_SIGN.y;sh=Math.atan2(LM_SIGN.x-sx,LM_SIGN.z-sz)}   /* on the lower promenade by the water, looking at the I ❤ Amdavad sign */
@@ -6704,9 +6774,9 @@ function init(){
     // build every material's shader now (renderer.compile covers hidden objects too), so nothing stalls play the first time it shows
     if(IS_PHONE&&quality==='high')setQuality('low');
     applyGfx(false);   /* the saved Graphics settings */
-    try{renderer.compile(scene,camera)}catch(e){console.warn('shader warm-up',e)}
+    await step(.98,'Getting the graphics ready…');try{renderer.compile(scene,camera)}catch(e){console.warn('shader warm-up',e)}lpBar(1);
     $('#status').textContent=isTouch?'Ready. Left stick to move, buttons on the right.':'Ready. Press Enter or click below.';$('#go').disabled=false;{const b=$('#loadBar');if(b)b.classList.add('done')}
-    if(/[?&]debug/.test(location.search))window.SG={SY,MISS,NP,SA,RUN,CB,CBV,cbKey,ES,esDay,estateOpen,estateBook,esAct,closeEstate,esSpot,GO,SK,LV,legNow,storyBegin,closeCase,navNearest,navPath,freeSpot,groundAt,legDone,legStart,storyFail,showCase,stSave,stCast,
+    if(/[?&]debug/.test(location.search))window.SG={updateLOD,SY,MISS,NP,SA,RUN,CB,CBV,cbKey,ES,esDay,estateOpen,estateBook,esAct,closeEstate,esSpot,GO,SK,LV,legNow,storyBegin,closeCase,navNearest,navPath,freeSpot,groundAt,legDone,legStart,storyFail,showCase,stSave,stCast,
       /* testing aid: run n frames now, without waiting for the browser (a background tab gets almost none) */
       pump(n){const raf=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;try{for(let k=0;k<n;k++){const t=performance.now();last=t-33.4;frame(t)}}finally{window.requestAnimationFrame=raf}},
       SIG,BUSR,busCall,stopNear,get BOAT(){return BOAT},get CAM(){return CAM},get BMV(){return BMV},get trM(){return trM},get TR(){return TR},along,laneOff,LODS,ASSETS,cityBuildTile,METRO,metroBoard,metroNear,metroAlight,metroRideUse,metroStep,metroTrain,get CITY(){return CITY},get PLACES(){return PLACES},travelTo,LM,get RF(){return RF},probeG:(x,z,y)=>probe(x,z,y||40,60).ground,ACT,SEATS,sitDown,standUp,fightMove,knockDown,heroRide,models,get P(){return P},PED,PEOPLE_ANIM,get HERO_PROPS(){return HERO_PROPS},PAT,ST,takePatang,showDayCard,newDay,photoMode,get patGot(){return patGot},frame,setWaypoint,clearWaypoint,exitVehicle,HOUSE,renderer,scene,camera,composer,updateWorld,updatePlayer,updateHUD,updateNearby,updateCamera,drawMap,P,G,CAM,TASKS,PARKED,PED,TR,WP,NAV,MODES,get taskIdx(){return taskIdx},probe,inPond,locate,MKT,BUSR,useNearby,get nearUse(){return nearUse},CHOWK,
@@ -6715,15 +6785,15 @@ function init(){
   }catch(err){console.error(err);$('#status').textContent='Could not build Ahmedabad: '+err.message}
 }
 // Loading shows how far it has got: megabytes of map data (the files stream in), then the models one by one.
-const LP={got:0,tot:0,files:0,done:0},lpBar=f=>{const b=$('#loadBar');if(b)b.firstChild.style.width=Math.round(Math.min(1,f)*100)+'%'};
-const lpShow=()=>{$('#status').textContent='Downloading the map · '+(LP.got/1e6).toFixed(1)+(LP.tot>=LP.got?' of '+(LP.tot/1e6).toFixed(1):'')+' MB';lpBar(LP.tot>=LP.got?.6*LP.got/LP.tot:.3)};   /* a compressed download reports a smaller size than it delivers: then no total */
+const LP={got:0,tot:0,files:0,done:0},lpBar=f=>{const b=$('#loadBar');if(b)b.firstChild.style.width=(Math.min(1,f)*100).toFixed(1)+'%'};
+const lpShow=()=>{$('#status').textContent='Downloading the map · '+(LP.got/1e6).toFixed(1)+(LP.tot>=LP.got?' of '+(LP.tot/1e6).toFixed(1):'')+' MB';lpBar(LP.tot>=LP.got?.5*LP.got/LP.tot:.25)};   /* a compressed download reports a smaller size than it delivers: then no total */
 function fetchJSON(url,need){return fetch(url).then(r=>{if(!r.ok){if(need)throw new Error('map file missing');return null}const n=+r.headers.get('content-length')||0;LP.tot+=n;
     if(!r.body||!r.body.getReader)return r.json();const rd=r.body.getReader(),parts=[];let len=0;
     const pump=()=>rd.read().then(({done,value})=>{if(done){const all=new Uint8Array(len);let o=0;for(const p of parts){all.set(p,o);o+=p.length}return JSON.parse(new TextDecoder().decode(all))}
       parts.push(value);len+=value.length;LP.got+=value.length;lpShow();return pump()});return pump()}).catch(e=>{if(need)throw e;return null})}
-if(window.THREE)T.DefaultLoadingManager.onProgress=(u,i,n)=>{if(G.phase==='title'&&$('#go').disabled){lpBar(.6+.38*i/Math.max(1,n))}};
+if(window.THREE)T.DefaultLoadingManager.onProgress=(u,i,n)=>{if(G.phase==='title'&&$('#go').disabled){lpBar(.5+.25*i/Math.max(1,n))}};
 if(!window.THREE||!T.Sky||!T.Water||!T.EffectComposer){$('#status').textContent='Could not load the 3D engine. Check your connection and reload.'}
-else fetchJSON('map/singarva.json',true).then(d=>{MAPV=d;$('#status').textContent='Loading the highways around Ahmedabad…';return Promise.all([fetchJSON('map/region.json'),fetchJSON('map/riverfront.json'),fetchJSON('map/city.json'),fetchJSON('map/btypes.json')])}).then(([rd,rfd,cd,bt])=>{MAPR=rd;RFD=rfd&&rfd.buildings?rfd:null;CITYD=cd&&cd.b?cd:null;BTYPE=bt&&bt.t&&CITYD&&bt.t.length===CITYD.b.length?bt:null;$('#status').textContent='Getting things ready…';lpBar(.6);loadAssets(()=>loadPeople(()=>setTimeout(init,40)))}).catch(e=>{$('#status').textContent='Could not load the village map: '+e.message});
+else fetchJSON('map/singarva.json',true).then(d=>{MAPV=d;$('#status').textContent='Loading the highways around Ahmedabad…';return Promise.all([fetchJSON('map/region.json'),fetchJSON('map/riverfront.json'),fetchJSON('map/city.json'),fetchJSON('map/btypes.json')])}).then(([rd,rfd,cd,bt])=>{MAPR=rd;RFD=rfd&&rfd.buildings?rfd:null;CITYD=cd&&cd.b?cd:null;BTYPE=bt&&bt.t&&CITYD&&bt.t.length===CITYD.b.length?bt:null;$('#status').textContent='Getting things ready…';lpBar(.5);loadAssets(()=>{$('#status').textContent='Loading the people of Ahmedabad…';lpBar(.76);loadPeople(()=>{lpBar(.8);setTimeout(init,40)})})}).catch(e=>{$('#status').textContent='Could not load the village map: '+e.message});
 })();
 </script>
 <script src="/live/loader.js"></script>
