@@ -2847,8 +2847,8 @@ let TSHOTS=null;function titleShots(){if(TSHOTS)return TSHOTS;const s=[];   /* [
   if(RF){const R=(x,y,z)=>{const p=RL(x,z);return [p.x,y,p.z]},az=831.3;
     s.push([R(-150,30,700),R(-60,22,730),R(0,4,az)]);                     /* riverfront and the Atal footbridge */
     s.push([R(-110,45,540),R(-250,36,590),R(-190,0,az-150)])}           /* Flower Park */
-  if(LM_SIGN){const x=LM_SIGN.x,y=LM_SIGN.y,z=LM_SIGN.z;s.push([[x+26,y+9,z+22],[x+10,y+5,z+30],[x,y+2,z]])}   /* I love Amdavad */
-  if(KANK){const{x,z,R}=KANK;s.push([[x+R+90,55,z+140],[x+R+60,45,z-140],[x,4,z]])}   /* Kankaria lake and Nagina Wadi, next to the zoo */
+  if(LM_SIGN){const x=LM_SIGN.x,y=LM_SIGN.y,z=LM_SIGN.z;s.push([[x+32,y+27,z-22],[x+26,y+23,z+22],[x,y+2,z]])   /* from the land side (the letters read from there), above the promenade trees */}   /* I love Amdavad */
+  if(KANK){const{x,z,R}=KANK;s.push([[x+R*.8,32,z+110],[x+R*.7,26,z-110],[x,3,z]])}   /* Kankaria lake and Nagina Wadi, next to the zoo */
   if(s.length)TSHOTS=s;return s}
 function updateHUD(dt){updateHint();drawBubbles(dt);if(G.hudMode!==P.mode){G.hudMode=P.mode;document.body.classList.toggle('walking',P.mode==='walk');$('#tJump .tl').textContent=P.mode==='walk'?'Jump':'Brake'}
   // on foot the forward speed (fs) stays 0, the body moves by vx/vz: read that, so walking and running show on the dial
