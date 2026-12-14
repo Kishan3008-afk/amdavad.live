@@ -1956,7 +1956,7 @@ function hitVehicle(x,z,fx,fz,hw,hl,tv){const [pl,pw]=PDIM[P.mode]||[1,.5],pfx=M
     if(pu<=0||pv<=0)continue;let mx,mz;if(pu<pv){const s=Math.sign(lu)||1;mx=fz*s*pu;mz=-fx*s*pu}else{const s=Math.sign(lv)||1;mx=fx*s*pv;mz=fz*s*pv}
     P.x+=mx;P.z+=mz;const L=Math.hypot(mx,mz)||1,nx=mx/L,nz=mz/L,vn=P.vx*nx+P.vz*nz;if(vn<0){P.vx-=nx*vn*1.3;P.vz-=nz*vn*1.3}pushed=true}
   if(pushed){const rel=Math.hypot(P.vx-fx*tv,P.vz-fz*tv);if(rel>5&&G.time-(G.lastHit||0)>.8){G.lastHit=G.time;crash(rel*.5);if(P.mode==='walk')knockDown(rel,fx*Math.sign(tv||1),fz*Math.sign(tv||1));if(P.mode!=='walk')addHeat(rel>9?1.3:.7,'You hit a vehicle. The traffic police saw that.')}}}
-function updateWorld(dt){const t=G.time;updateLandmarks(dt);homeTick();updateCity(dt);updateMetro(dt);updateSignals(dt);if(water)water.material.uniforms.time.value+=dt*.5;if(typeof nightMats==='function')nightMats();updateWaypoint();updateNav(dt);if(RF)RF.update(dt);if(water){water.visible=Math.hypot(camera.position.x,camera.position.z)<5000;throttleMirror(water)}
+function updateWorld(dt){const t=G.time;updateLandmarks(dt);homeTick();zooTick();updateCity(dt);updateMetro(dt);updateSignals(dt);if(water)water.material.uniforms.time.value+=dt*.5;if(typeof nightMats==='function')nightMats();updateWaypoint();updateNav(dt);if(RF)RF.update(dt);if(water){water.visible=Math.hypot(camera.position.x,camera.position.z)<5000;throttleMirror(water)}
   for(const f of FLAGS)f.rotation.y=Math.sin(t*2+f.position.x)*.4;
   // traffic along polylines (keep left)
   // queueing: a few times a second each vehicle learns who is directly ahead of it on the same road and direction, then holds a gap instead of driving through it
@@ -2848,7 +2848,8 @@ let TSHOTS=null;function titleShots(){if(TSHOTS)return TSHOTS;const s=[];   /* [
     s.push([R(-150,30,700),R(-60,22,730),R(0,4,az)]);                     /* riverfront and the Atal footbridge */
     s.push([R(-110,45,540),R(-250,36,590),R(-190,0,az-150)])}           /* Flower Park */
   if(LM_SIGN){const x=LM_SIGN.x,y=LM_SIGN.y,z=LM_SIGN.z;s.push([[x+32,y+27,z-22],[x+26,y+23,z+22],[x,y+2,z]])   /* from the land side (the letters read from there), above the promenade trees */}   /* I love Amdavad */
-  if(KANK){const{x,z,R}=KANK;s.push([[x+R*.8,32,z+110],[x+R*.7,26,z-110],[x,3,z]])}   /* Kankaria lake and Nagina Wadi, next to the zoo */
+  if(KANK){const{x,z,R}=KANK;s.push([[x+R*.8,32,z+110],[x+R*.7,26,z-110],[x,3,z]])}
+  if(ZOO){const{x,z}=ZOO;s.push([[x+70,24,z+110],[x-40,18,z+100],[x,0,z]])}   /* the zoo */   /* Kankaria lake and Nagina Wadi, next to the zoo */
   if(s.length)TSHOTS=s;return s}
 function updateHUD(dt){updateHint();drawBubbles(dt);if(G.hudMode!==P.mode){G.hudMode=P.mode;document.body.classList.toggle('walking',P.mode==='walk');$('#tJump .tl').textContent=P.mode==='walk'?'Jump':'Brake'}
   // on foot the forward speed (fs) stays 0, the body moves by vx/vz: read that, so walking and running show on the dial
@@ -3897,7 +3898,7 @@ function locate(x,z,y){const ax=Math.abs(x),side=x<0?'West bank':'East bank',ar=
 // Our own models of the city's famous places, built here from simple solids and canvas-drawn textures, standing at their real
 // positions: latitude/longitude -> game metres (x east, z south) from Singarva (23.0245 N, 72.6908 E), the frame the maps use.
 const GEO0={lat:23.0245,lon:72.6908},geoXZ=(lat,lon)=>[(lon-GEO0.lon)*111320*Math.cos(GEO0.lat*Math.PI/180),-(lat-GEO0.lat)*110574];
-const LM=[];let LM_T=0,LM_SIGN=null,KANK=null;
+const LM=[];let LM_T=0,LM_SIGN=null,KANK=null,ZOO=null;
 const oCol=(x,z,hw,hd,ry,top)=>orientedCol(x,z,hw*2,hd*2,ry,top);   // colliders here are given by half sizes
 // a riverfront building footprint (riverfront.json, metres from the river centre line) that stands where a landmark goes is left out
 const LM_CLEAR=[[671,-272,22]];   // Sidi Saiyyed's mosque
@@ -4006,6 +4007,46 @@ function buildSidiSaiyyed(x,z,ry){const g=new T.Group(),bd=new Builder(),L=(u,y,
   oCol(x,z,12,8,ry,.8);
   return lmAdd({key:'sidi',name:'Sidi Saiyyed ni Jali',sub:'Lal Darwaja · old city',guj:'સીદી સૈયદની જાળી',x,z,r:20,vis:900,g})}
 
+// ---------- Kamla Nehru Zoo: twelve fenced enclosures; the animals (assets/zoo/zoo_animals.glb, 6 MB) load only when you come near ----------
+const ZOOC={lion:['#c8975a','#eedcb8','#5a3c22',0],lioness:['#c9a06a','#efe0c2','#5a3c22',0],tiger:['#d9822b','#f3eadb','#1a1410',1],leopard:['#d9a457','#f2e6cc','#241a12',2],
+  chital:['#b5733c','#f0e6d2','#3e2a1a',3],blackbuck:['#2b2420','#f2ede4','#111111',0],blackbuck_doe:['#b8834e','#f2ede4','#2a2018',0],nilgai:['#6b6e75','#e8e4dc','#222222',0],nilgai_cow:['#b07a46','#ece3d4','#2a2018',0],
+  wild_ass:['#b89a78','#ede4d6','#4a3a2c',0],elephant:['#7d7670','#8a837d','#4f4a46',0],hippo:['#6f6262','#b98a80','#3b3232',0],bear:['#1e1b19','#d8c8a8','#111111',0],crocodile:['#4d5a3a','#a8a477','#262b1d',0],
+  python:['#8a7a55','#d8ccaa','#3a301c',2],tortoise:['#6e5a3c','#a89070','#3a2e1e',0],jackal:['#a88a5c','#e8dcc4','#3e3024',0],monkey:['#b8b2a6','#e6e2da','#1d1b1a',0],peacock:['#1f4fa8','#2f7f6f','#0d1a2e',0,'#2c8a5a'],
+  peahen:['#7b6a55','#e8e0d0','#2f5f50',0],pelican:['#f2efe8','#ffffff','#2a2a2a',0,'#f0c040'],crane:['#a7adb3','#c9cdd0','#444444',0,'#c8463a'],emu:['#5a4a3c','#7a6a5a','#2a221c',0]};
+const zooKey=n=>ZOOC[n]?n:n.replace(/_(lie|stag|walk|display)$/,'');
+function zooMat(n){const c=ZOOC[zooKey(n)]||['#9a8a70','#d8ccb0','#333333',0],m=new T.MeshStandardMaterial({roughness:.9,vertexColors:true});m.customProgramCacheKey=()=>'zoocoat';
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uC:{value:C(c[0])},uP:{value:C(c[1])},uD:{value:C(c[2])},uK:{value:c[3]}});
+    sh.vertexShader='varying vec3 vP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;');
+    /* the model's vertex colours say where: r pale (belly, throat), g dark (tips, muzzle), b where a coat pattern may go */
+    sh.fragmentShader='uniform vec3 uC,uP,uD;uniform float uK;varying vec3 vP;\n'+sh.fragmentShader.replace('#include <color_fragment>',
+      'vec3 zc=mix(uC,uP,vColor.r);float n=0.;if(uK>.5&&uK<1.5)n=step(.55,sin(vP.z*13.+sin(vP.y*7.+vP.x*5.)*2.)*.5+.5);else if(uK>1.5){vec3 q=vP*(uK>2.5?11.:8.);n=step(.45,abs(sin(q.x)*sin(q.y*1.3)*sin(q.z)));}\n'+
+      'zc=uK>2.5?mix(zc,uP,n*vColor.b):mix(zc,uD,n*vColor.b);zc=mix(zc,uD,vColor.g);diffuseColor.rgb*=zc;')};return m}
+const ZOOPENS=[['Lions','sand',[['lion',1],['lioness',1],['lioness_lie',1]]],['Tigers','grass',[['tiger',1],['tiger_lie',1]]],['Leopards','grass',[['leopard',1],['leopard_lie',1]]],['Elephants','sand',[['elephant',2]]],
+  ['Hippos','pond',[['hippo',2]]],['Crocodiles','pond',[['crocodile',3],['python',1],['tortoise',3]]],['Sloth bears','grass',[['bear',2]]],['Chital','grass',[['chital',3],['chital_stag',1],['chital_lie',2]]],
+  ['Blackbuck and nilgai','grass',[['blackbuck',1],['blackbuck_doe',2],['blackbuck_lie',1],['nilgai',1],['nilgai_cow',1]]],['Wild ass and emu','sand',[['wild_ass',3],['emu',2]]],['Birds','pond',[['peacock',1],['peacock_display',1],['peahen',2],['crane',2],['pelican',3]]],['Monkeys and jackals','grass',[['monkey',3],['monkey_walk',2],['jackal',2]]]];
+function buildZoo(x,z){const g=new T.Group(),bd=new Builder(),PW=48,PD=42,GAP=8,NC=4,W0=NC*PW+(NC-1)*GAP,D0=3*PD+2*GAP;ZOO={x,z,pens:[],g,req:false};
+  bd.add('c',new T.BoxGeometry(W0+16,.12,D0+16),'#cdbfa6',M4(x,.06,z));
+  ZOOPENS.forEach(([name,kind,list],i)=>{const px=x-W0/2+PW/2+(i%NC)*(PW+GAP),pz=z-D0/2+PD/2+Math.floor(i/NC)*(PD+GAP);
+    bd.add('c',new T.BoxGeometry(PW-1,.1,PD-1),kind==='sand'?'#d9c08f':'#6a9a48',M4(px,.13,pz));
+    if(kind==='pond'){const pg=new T.CircleGeometry(9,20);pg.rotateX(-Math.PI/2);bd.add('c',pg,'#3b6f86',M4(px+8,.2,pz+5))}
+    for(const [fx,fz,w,d] of [[px,pz-PD/2,PW,.3],[px,pz+PD/2,PW,.3],[px-PW/2,pz,.3,PD],[px+PW/2,pz,.3,PD]]){bd.add('c',new T.BoxGeometry(w,1.1,d),'#9a8f80',M4(fx,.55,fz));bd.add('m',new T.BoxGeometry(w,.08,d+.04),'#3a3f44',M4(fx,1.7,fz));
+      for(let k=0;k<=Math.max(w,d)/4;k++){const t=k*4-Math.max(w,d)/2;bd.add('m',new T.BoxGeometry(.06,.7,.06),'#3a3f44',M4(w>d?fx+t:fx,1.35,w>d?fz:fz+t))}addCol({x0:fx-w/2,x1:fx+w/2,z0:fz-d/2,z1:fz+d/2,top:1.8})}
+    for(const [tx,tz] of [[px-PW/2+5,pz-PD/2+5],[px+PW/2-6,pz-PD/2+7]]){bd.add('c',new T.CylinderGeometry(.25,.35,3,6),'#6b4a32',M4(tx,1.5,tz));bd.add('c',new T.IcosahedronGeometry(2.6,0),'#3f7a3a',M4(tx,4.2,tz))}
+    ZOO.pens.push({name,kind,list,px,pz,PW,PD})});
+  const gz=z+D0/2+8.5;for(const s of [-1,1]){bd.add('c',new T.BoxGeometry(1.4,5,1.4),'#c9a46b',M4(x+s*6,2.5,gz));oCol(x+s*6,gz,.7,.7,0,5)}bd.add('c',new T.BoxGeometry(13.4,1,1),'#c9a46b',M4(x,5.4,gz));
+  const sg=new T.Mesh(new T.PlaneGeometry(10,1.6),new T.MeshBasicMaterial({map:boardTex('Kamla Nehru Zoo','કમલા નહેરુ પ્રાણી સંગ્રહાલય','#2f6b35')}));sg.position.set(x,4.1,gz+.75);g.add(sg);
+  for(const k in bd.p){const mm=bd.mesh(k,k==='m'?VCM:VC);if(mm)g.add(mm)}
+  return lmAdd({key:'zoo',name:'Kamla Nehru Zoo',sub:'Kankaria · zoo',guj:'કમલા નહેરુ પ્રાણી સંગ્રહાલય',x,z,r:132,vis:1500,g})}
+function zooTick(){if(!ZOO||ZOO.req||Math.hypot(camera.position.x-ZOO.x,camera.position.z-ZOO.z)>900)return;ZOO.req=true;
+  new T.GLTFLoader().load('assets/zoo/zoo_animals.glb',gl=>zooPlace(gl.scene),undefined,e=>console.warn('zoo animals',e))}
+function zooPlace(root){const mats={},rnd=mulberry(4242),BIRD=/^(peacock|peahen|pelican|crane|emu)/,WET=/^(hippo|crocodile|pelican)/;
+  root.traverse(o=>{if(o.isMesh&&o.material&&!/^(coat)$/.test(o.material.name))o.material.vertexColors=false});
+  for(const p of ZOO.pens)for(const [nm,cnt] of p.list){const base=root.getObjectByName(nm);if(!base)continue;
+    if(!mats[nm])mats[nm]=zooMat(nm);const alt=(ZOOC[zooKey(nm)]||[])[4];
+    const bb=new T.Box3().setFromObject(base),lift=BIRD.test(nm)?-bb.min.y:0;   /* birds come without legs below the body: rest them on the ground */
+    for(let k=0;k<cnt;k++){const a=base.clone();a.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;if(o.material.name==='coat')o.material=mats[nm];else if(o.material.name==='alt'&&alt)o.material=new T.MeshStandardMaterial({color:C(alt),roughness:.8})});
+      let ax,az;if(WET.test(nm)&&p.kind==='pond'){const t=rnd()*6.3,r=rnd()*7;ax=p.px+8+Math.cos(t)*r;az=p.pz+5+Math.sin(t)*r}else{ax=p.px+(rnd()-.5)*(p.PW-10);az=p.pz+(rnd()-.5)*(p.PD-10);if(p.kind==='pond'&&Math.hypot(ax-p.px-8,az-p.pz-5)<10)az=p.pz-12}
+      a.position.set(ax,.18+lift,az);a.rotation.y=rnd()*6.3;ZOO.g.add(a)}}}
 // ---------- Kankaria Lake: a 34-sided lake with a stone promenade, a tree ring, the Nagina Wadi island and its causeway ----------
 function buildKankaria(x,z){const g=new T.Group(),bd=new Builder(),R=370,isl=58,cw=5,SIDES=34;KANK={x,z,R,isl,cw};
   const poly=[];for(let i=0;i<SIDES;i++){const a=i/SIDES*Math.PI*2;poly.push([Math.cos(a)*R,Math.sin(a)*R])}
@@ -4107,7 +4148,7 @@ function buildLandmarks(){try{
     for(const q of seats){if(n>=cap||rnd()<.45)continue;const kind=rnd()<.5?'man':'woman';if(!PEOPLE[kind])continue;const H=crowdRig(kind);
       const cx=q.x-Math.sin(q.ry)*.41,cz=q.z-Math.cos(q.ry)*.41;H.root.position.set(cx,0,cz);H.root.rotation.y=q.ry;poseRide(H,.5,.05,.1);H.root.updateMatrixWorld(true);m.g.add(H.root);q.taken=true;n++}}
   {const [x,z]=geoXZ(23.0270,72.5810);buildSidiSaiyyed(x,z,0)}
-  {const [x,z]=geoXZ(23.0066,72.6015);buildKankaria(x,z)}
+  {const [x,z]=geoXZ(23.0066,72.6015);buildKankaria(x,z);buildZoo(x+444,z+464)}   /* Kamla Nehru Zoo: south-east of the lake, outside the toy train's ring and clear of the diagonal main road to its north-west */
   {const [x,z]=geoXZ(23.0917,72.5975);buildStadium(x,z)}
   {const [x,z]=geoXZ(23.1667,72.5805);buildAdalaj(x,Math.max(z,-15300),Math.PI/2)}   /* 420 m south of the real spot: the world's ground ends 15.6 km north */
 }catch(e){console.warn('landmarks',e)}}
@@ -4120,7 +4161,7 @@ function landmarkCards(add){for(const l of LM){if(!l.name)continue;let x=l.x,z=l
   else if(l.key==='stadium'){z=l.z+235;h=Math.PI}
   else if(l.key==='adalaj'){x=l.x+42;h=-Math.PI/2}
   else if(l.key==='cb'){x=l.x-13;h=Math.PI/2}   // inside the gate, facing the station
-  const d={amdavad:'The sign on the riverfront',manek:'Night food market',sidi:'The tree-of-life jali',kankaria:'Lake promenade and Nagina Wadi',stadium:'Motera cricket ground',adalaj:'Stepwell of 1499',cb:'Report to Inspector Rathod'}[l.key];
+  const d={amdavad:'The sign on the riverfront',manek:'Night food market',sidi:'The tree-of-life jali',kankaria:'Lake promenade and Nagina Wadi',zoo:'Lions, tigers, elephants and birds',stadium:'Motera cricket ground',adalaj:'Stepwell of 1499',cb:'Report to Inspector Rathod'}[l.key];
   add(l.name,l.guj,d,x,z,true,h)}}
 // ================= THE REAL CITY CORE =================
 // Every OpenStreetMap building and street of the old city, Kankaria, both banks and the west out to Vastrapur (map/city.json, made by
@@ -4319,7 +4360,7 @@ function cityPrep(){const tiles=CITY.tiles,T2=CITY.T,key=(x,z)=>Math.floor(x/T2)
     let cx=0,cz=0;for(const p of pts){cx+=p[0];cz+=p[1]}cx/=pts.length;cz/=pts.length;if(landmarkAt(cx,cz)||metroBlocks(pts))continue;
     const t=tile(key(cx,cz));t.b.push({h:b[0]/10,s:b[1],pts,cx,cz,ty:BTYPE?BTYPE.t[bi]:'.',nm:BTYPE&&BTYPE.n?BTYPE.n[bi]:null});const [x0,z0]=t.k.split(',').map(Number);t.cx=(x0+.5)*T2;t.cz=(z0+.5)*T2}
   roadLadder();for(const [ci,r] of CITYD.r.entries()){const pts=cityPts(r);
-    const m=pts[pts.length>>1];if(landmarkAt(m[0],m[1]))continue;const t=tile(key(m[0],m[1]));t.r.push({c:r[0],pts,lv:CITYD.lv[ci],w:CITYD.w&&CITYD.w[ci]?CITYD.w[ci]/10:0});
+    const m=pts[pts.length>>1];if(landmarkAt(m[0],m[1]))continue;if(ZOO&&pts.some(p=>Math.abs(p[0]-ZOO.x)<118&&Math.abs(p[1]-ZOO.z)<86))continue;   /* no street through the zoo's pens */const t=tile(key(m[0],m[1]));t.r.push({c:r[0],pts,lv:CITYD.lv[ci],w:CITYD.w&&CITYD.w[ci]?CITYD.w[ci]/10:0});
     // the minimap's near view and the overview map show the real streets too
     for(let i=1;i<pts.length;i++){const a=pts[i-1],q=pts[i],k=rgk((a[0]+q[0])/2,(a[1]+q[1])/2);if(!CSEG.has(k))CSEG.set(k,[]);CSEG.get(k).push([a,q,[12,9,6,4][r[0]]])}   /* own index: traffic reads RSEG */
     if(typeof regionC!=='undefined'&&regionC&&MAPR){const g=regionC.getContext('2d'),XR=MAPR.west,ZR=MAPR.bounds[1];g.strokeStyle=r[0]<2?MAPCOL.main:MAPCOL.minor;g.lineWidth=r[0]<2?1.4:.8;g.beginPath();pts.forEach((p,i)=>i?g.lineTo((p[0]+XR)*RS,(p[1]+ZR)*RS):g.moveTo((p[0]+XR)*RS,(p[1]+ZR)*RS));g.stroke()}const [x0,z0]=t.k.split(',').map(Number);t.cx=(x0+.5)*T2;t.cz=(z0+.5)*T2}}
