@@ -3024,7 +3024,7 @@ function updateHUD(dt){updateHint();drawBubbles(dt);if(G.cardCls!==!!G.cardOpen)
 G.revealCount=0;
 
 // ================= INPUT =================
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(G.scene){e.preventDefault();if(!e.repeat&&['Space','KeyE','Enter','NumpadEnter'].includes(e.code))nextLine();if(e.code==='Escape')endScene();return}if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();if(keys[e.code])return;keys[e.code]=true;
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(METRO.ride&&e.code==='Digit3'){if(!e.repeat){METRO.fast=!METRO.fast;metroInfo();toast(METRO.fast?'Train at 3× · press 3 for normal':'Train at normal speed')}return}if(G.scene){e.preventDefault();if(!e.repeat&&['Space','KeyE','Enter','NumpadEnter'].includes(e.code))nextLine();if(e.code==='Escape')endScene();return}if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();if(keys[e.code])return;keys[e.code]=true;
   if(G.phase!=='play'){if(e.code==='Enter'&&!$('#go').disabled)start();return}
   if(G.cardOpen){if(e.code==='Enter'||e.code==='NumpadEnter'||e.code==='Escape')closeDayCard();return}
   if(G.paused){if(e.code==='Escape')pausePanel(false);return}
@@ -3091,6 +3091,7 @@ const PLACES=[];
 // land 2.2 m in front of Kanu kaka instead, on the side away from the stall.
 function taskSpot(t){if(t&&t.m&&t.t.startsWith('Cutting')){const dx=t.m.gx-t.x,dz=t.m.gz-t.z,L=Math.hypot(dx,dz)||1;return {x:t.m.gx+dx/L*2.2,z:t.m.gz+dz/L*2.2}}return {x:t.x,z:t.z}}
 function buildPlaces(){const T=t=>TASKS.find(k=>k.t.startsWith(t)),add=(name,guj,desc,x,z,exact,h)=>{if(isFinite(x)&&isFinite(z))PLACES.push({name,guj,desc,x,z,exact,h})};
+  {const l=METRO.lines.find(l=>l.ug);if(l){const s=(l.ug.a0+l.ug.a1)/2,q=metroAt(l,s,[0,0]),hd=metroHead(l,s);add('Metro tunnel entrance','મેટ્રો ટનલ','Where the Blue Line goes underground',q[0]-Math.sin(hd)*60+Math.cos(hd)*25,q[1]-Math.cos(hd)*60-Math.sin(hd)*25,false,hd)}}
   const h=T('Back home');add('Rane Mansion','રાણે મેન્શન','Home · society lane',h?h.x:HOUSE.x,h?h.z:HOUSE.z,!!h);
   const m=T('Morning darshan');if(m)add('Mahadev Mandir','મહાદેવ મંદિર','Darshan and the temple bell',m.x,m.z,true);
   const c=T('Cutting cha');if(c){const q=taskSpot(c);add('Cha ni kitli','ચા ની કીટલી','Cutting chai by the highway',q.x,q.z,true,c.m?Math.atan2(c.m.gx-q.x,c.m.gz-q.z):undefined)}
@@ -4872,7 +4873,7 @@ function updateMetro(dt){if(!METRO.lines.length)return;METRO.ct-=dt;
   const ug=!!(METRO.ride&&METRO.ride.tr.cars[1].position.y<1)||camera.position.y<-1;if(ug!==METRO.ugOn){METRO.ugOn=ug;METRO.ct=0}
   if(METRO.ct<=0){METRO.ct=.5;const cx=camera.position.x,cz=camera.position.z,R=((IS_PHONE?(quality==='low'?520:650):950)*GFX.view+450)**2;
     for(const c of METRO.chunks){const dx=c.x-cx,dz=c.z-cz,v=dx*dx+dz*dz<R;if(c.g.visible!==v)c.g.visible=v;if(c.ug){const u=v&&ug;if(c.ug.visible!==u)c.ug.visible=u}}}
-  for(const tr of METRO.trains){metroStep(tr,dt);metroPose(tr)}
+  for(const tr of METRO.trains){for(let n=METRO.ride&&METRO.fast?3:1;n--;)metroStep(tr,dt);metroPose(tr)}
   for(let i=METRO.trains.length-1;i>=0;i--){const tr=METRO.trains[i];if(tr.kill&&!tr.ride&&!tr.cars[0].visible){for(const c of tr.cars)scene.remove(c);METRO.trains.splice(i,1)}}}   // a train that came only for your ride goes once out of sight
 // ---------- riding ----------
 // beside a station: the platform on your side decides the direction (trains keep left, as on Indian lines)
@@ -4914,7 +4915,7 @@ function metroCamera(dt){const R=METRO.ride,tr=R.tr,car=tr.cars[1],hd=car.rotati
   camera.position.copy(CAM.pos);camera.lookAt(CAM.look);CAM.fov=lerp(CAM.fov,mode===2?66:55,damp(3,dt));camera.fov=CAM.fov;camera.updateProjectionMatrix();GU.uAb.value=0}
 function metroInfo(){const R=METRO.ride,el=$('#busInfo');if(!R){el.hidden=true;return}const tr=R.tr,S=tr.ln.st,k=isTouch?'Use':'E',ic='🚇 '+METRO_NAME[tr.ln.c]+' · ';
   const tail=t=>isTouch&&!R.req?'':' · '+t;   // phones: the Use prompt below already says it
-  el.textContent=tr.state==='dwell'?ic+S[tr.at].name+tail(R.req?'getting off':k+' to get off here'):ic+'next: '+S[tr.next].name+tail(R.req?'getting off there':k+' to get off there');el.hidden=false}
+  el.textContent=(isTouch?'':METRO.fast?'3× · ':'3 = fast · ')+(tr.state==='dwell'?ic+S[tr.at].name+tail(R.req?'getting off':k+' to get off here'):ic+'next: '+S[tr.next].name+tail(R.req?'getting off there':k+' to get off there'));el.hidden=false}
 function metroChime(a,b){if(!AU.ctx)return;const t=AU.ctx.currentTime;bell(a,t,.1);bell(b,t+.36,.1)}
 function metroDepart(tr){metroChime(784,988);vox('Next station. '+tr.ln.st[tr.next].name,'woman',{cut:true,force:true,rate:.94});toast('Next station: '+tr.ln.st[tr.next].name+' · આગામી સ્ટેશન');metroInfo()}
 function metroArrive(tr){const R=METRO.ride,S=tr.ln.st,st=S[tr.at],_an=(vox('This is '+st.name+'. Doors will open on the left.','woman',{cut:true,force:true,rate:.94}),0),end=(tr.at===0&&tr.dir<0)||(tr.at===S.length-1&&tr.dir>0);metroChime(988,784);
