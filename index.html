@@ -168,9 +168,11 @@ body.metro #joy,body.metro #tJump,body.touch.metro #tasks{display:none!important
    Top to bottom: View, Horn (only in a vehicle), and the big button in the corner: Jump on foot, the speedometer-brake in a vehicle.
    Use, Ride, Punch and Kick have no button: tap the prompt to use something, and the ride picker opens from the Menu. */
 body.touch{--k:1.1;--cr:22px;--cb:26px}
-#dpad,#dG{display:none}body.touch.drvBtns:not(.walking) #dpad{display:flex;position:absolute;left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));gap:14px;pointer-events:auto}body.touch.drvBtns:not(.walking) #joy{display:none}
-#dpad button,#dG{width:78px;height:78px;border:0;border-radius:50%;font:800 26px system-ui,sans-serif;color:#f6efe3;background:rgba(12,14,19,.6);box-shadow:inset 0 0 0 1.5px rgba(255,244,228,.3);touch-action:none;pointer-events:auto}#dpad button.dn,#dG.dn{background:rgba(255,180,58,.55)}
-body.touch.drvBtns:not(.walking) #dG{display:block;position:absolute;right:calc(var(--cr) + 80px*var(--k) + 18px + env(safe-area-inset-right,0px));bottom:calc(var(--cb) + env(safe-area-inset-bottom,0px));width:96px;height:96px;font-size:17px;border-radius:22px;background:rgba(40,120,60,.7)}
+#dpad,#dRt{display:none}body.touch.drvBtns:not(.walking) #dpad{display:grid;grid-template-columns:repeat(3,70px);grid-template-rows:repeat(3,62px);position:absolute;left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));gap:14px;pointer-events:auto}body.touch.drvBtns:not(.walking) #joy{display:none}
+#dpad button,#dRt button{width:78px;height:78px;border:0;border-radius:50%;font:800 26px system-ui,sans-serif;color:#f6efe3;background:rgba(12,14,19,.6);box-shadow:inset 0 0 0 1.5px rgba(255,244,228,.3);touch-action:none;pointer-events:auto}#dpad button.dn,#dRt button.dn{background:rgba(255,180,58,.55)}
+body.touch.drvBtns:not(.walking) #dRt{display:flex;position:absolute;right:calc(var(--cr) + 80px*var(--k) + 16px + env(safe-area-inset-right,0px));bottom:calc(var(--cb) + env(safe-area-inset-bottom,0px));gap:12px;align-items:flex-end;pointer-events:auto}
+#dU{grid-column:2;grid-row:1}#dL{grid-column:1;grid-row:2}#dR{grid-column:3;grid-row:2}#dV{grid-column:2;grid-row:3}#dpad button{width:70px!important;height:62px!important;border-radius:16px!important}
+#dRt #dG{width:100px;height:110px;border-radius:22px;font-size:18px;background:rgba(40,120,60,.75)}#dRt #dB{width:90px;height:90px;border-radius:20px;font-size:14px;letter-spacing:.02em;padding:0;background:rgba(170,40,40,.75)}
 #tbtns{position:absolute;right:calc(var(--cr) + env(safe-area-inset-right,0px));bottom:calc(var(--cb) + env(safe-area-inset-bottom,0px));width:calc(80px*var(--k));display:flex;flex-direction:column;align-items:center;gap:calc(10px*var(--k));pointer-events:none}
 #tbtns button{position:relative;flex:none;width:calc(54px*var(--k));height:calc(54px*var(--k));padding:0;border:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(1.5px*var(--k));color:var(--c,var(--paper));background:radial-gradient(110% 110% at 30% 18%,rgba(255,255,255,.16),rgba(255,255,255,0) 58%),rgba(12,14,19,.6);box-shadow:inset 0 0 0 1.5px var(--r,rgba(255,244,228,.3)),0 6px 16px rgba(0,0,0,.32);pointer-events:auto;touch-action:none;transition:transform .09s ease-out,box-shadow .15s}
 #tbtns svg{width:calc(21px*var(--k));height:calc(21px*var(--k));fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -404,7 +406,8 @@ body.touch button{touch-action:manipulation}
 body.touch #help,body.touch #fps,body.touch .keys{display:none!important}
 .tKeys{display:none}body.touch .tKeys{display:block;font-family:var(--mono);font-size:11.5px;color:var(--mute);line-height:1.7}
 /* phone HUD: the tools and the ride picker fold into the Menu button, vehicle-only bits hide on foot */
-#tMenu{display:none}
+#tMenu,#tRide{display:none}
+@media (orientation:landscape){body.touch #tRide{display:flex;align-items:center;position:fixed;left:calc(50% + 70px);top:calc(8px + env(safe-area-inset-top,0px));z-index:12;border:0;background:rgba(12,14,19,.6);box-shadow:inset 0 0 0 1.5px rgba(255,244,228,.24),0 6px 16px rgba(0,0,0,.3);border-radius:99px;padding:8px 14px;color:var(--paper);font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.06em;touch-action:manipulation}body.touch.paused #tRide,body.touch.scene #tRide{display:none}}
 body.touch #tMenu{display:flex;align-items:center;gap:7px;position:fixed;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top,0px));z-index:12;border:0;background:rgba(12,14,19,.6);box-shadow:inset 0 0 0 1.5px rgba(255,244,228,.24),0 6px 16px rgba(0,0,0,.3);border-radius:999px;padding:8px 16px 8px 12px;font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;touch-action:manipulation;transition:transform .09s ease-out}
 body.touch #tMenu svg{width:16px;height:16px;fill:none;stroke:var(--saffron);stroke-width:2.2;stroke-linecap:round}
 body.touch #tMenu:active{transform:translateX(-50%) scale(.94)}
@@ -591,6 +594,7 @@ body.ios:not(.standalone) #iosHint{display:block}
     <button data-mode="auto"><kbd>5</kbd><i class="mi" aria-hidden="true">🛺</i><span>Auto</span></button>
     <button data-mode="scooter"><kbd>6</kbd><i class="mi" aria-hidden="true">🛵</i><span>Scooter</span></button>
   </div>
+  <button id="tRide" aria-label="Change ride: walk or a vehicle"><span>🚶 Walk / 🚗 Ride</span></button>
   <button id="tMenu" aria-label="Menu: time, car, camera, sound, photo, full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5h14M5 12h14M5 16.5h9"/></svg><span>Menu</span></button>
   <div id="tools">
     <button id="bTime" title="Change time of day (T)"><kbd>T</kbd><span id="clock">07:24</span></button>
@@ -635,7 +639,7 @@ body.ios:not(.standalone) #iosHint{display:block}
 
 <div id="touch" hidden>
   <div id="joy"><div id="knob"></div></div>
-  <div id="dpad"><button id="dL" aria-label="Steer left">◀</button><button id="dR" aria-label="Steer right">▶</button></div><button id="dG" aria-label="Accelerate">GAS</button>
+  <div id="dpad"><button id="dU" aria-label="Forward">▲</button><button id="dL" aria-label="Steer left">◀</button><button id="dR" aria-label="Steer right">▶</button><button id="dV" aria-label="Reverse">▼</button></div><div id="dRt"><button id="dB" aria-label="Brake">BRAKE</button><button id="dG" aria-label="Accelerate">GAS</button></div>
   <div id="tbtns">
     <!-- one column under the right thumb, top to bottom: View, Horn (in a vehicle), and the big corner button
          (Jump on foot; in a vehicle it is the speedometer, press to brake). To use something, tap the prompt. -->
@@ -2621,7 +2625,7 @@ const MODES={car:{label:'Car',max:46,accel:12,brake:26,rev:9,grip:7.5,turn:1.75,
   cycle:{label:'Cycle',max:10.5,accel:3.4,brake:9,rev:1.5,grip:11,turn:2.6,cam:[4.8,1.0],step:.55,slope:.4},
   walk:{label:'Walk',max:6.0,cam:[4.1,.55],step:.6,slope:1.3}};
 const P={mode:'car',x:-141,y:W.CITY_Y,z:110,h:0,vx:0,vz:0,vy:0,fs:0,onGround:true,steer:0,lean:0,pitch:0,ph:0,state:'ok',stT:0,safe:{x:-141,y:W.CITY_Y,z:110,h:0},safeT:0,step:0};
-const DRV={l:0,r:0,g:0};   /* on-screen steering and gas buttons */
+const DRV={l:0,r:0,u:0,v:0,g:0,b:0};   /* on-screen steering and gas buttons */
 const CAM={yaw:0,pitch:.2,off:0,mode:0,zoom:1,shake:0,pos:new T.Vector3(),look:new T.Vector3(),lastMouse:-9,orbit:0,fov:60};
 const CAMNAMES=['Chase cam','Far chase','First person','Cinematic'];
 const G={phase:'title',time:0,hour:17.78,hourT:17.78,lapse:false,night:0,envHour:-99,fogHour:-99,envT:0,muted:(()=>{try{return localStorage.getItem('singarva_sound')==='off'}catch(e){return false}})(),fpsN:0,fpsT:0,checkedFps:false,lastLoc:'',locT:0,revealKey:'',fwT:2,hornT:4};
@@ -2696,7 +2700,7 @@ function horn(){G.honkT=G.time+.6;if(!AU.ctx)return;const t=AU.ctx.currentTime;
   else if(P.mode==='auto'){for(const st of [0,.16,.32])tone('square',930,t+st,.11,.06,null,2600)}
   else{const base=P.mode==='car'?[415,523]:[620,740];for(const st of [0,.3]){tone('square',base[0],t+st,.22,.07,null,2200);tone('square',base[1],t+st,.22,.06,null,2200)}}}
 function updateAudio(dt){if(!AU.ctx)return;const t=AU.ctx.currentTime,spd=Math.abs(P.fs),m=P.mode;let f=40,gain=0,cut=500;
-  const thr=(keys.KeyW||keys.ArrowUp||TOUCH.y<-.3||DRV.g)?1:0;
+  const thr=(keys.KeyW||keys.ArrowUp||TOUCH.y<-.3||DRV.g||DRV.u)?1:0;
   if(P.state==='ok'&&m==='scooter'){f=62+spd*4.2;gain=.035+.05*thr;cut=700+spd*40+thr*500}
   else if(P.state==='ok'&&(m==='car'||m==='bike'||m==='auto')){const gears=m==='car'?[0,8,16,24,32,40,99]:m==='auto'?[0,4.5,9,13,99]:[0,7,14,21,28,99];let gi=1;while(spd>gears[gi])gi++;const r=(spd-gears[gi-1])/(gears[gi]-gears[gi-1]);
     if(m==='auto'){f=(26+r*30+gi*3)*(1+.08*Math.sin(t*38));gain=.06+.06*thr;cut=320+r*520+thr*420}
@@ -2718,12 +2722,12 @@ function updatePlayer(dt){
   const m=MODES[P.mode];
   if(P.state==='splash'){P.stT-=dt;P.y-=dt*.8;if(P.stT<0)resetToSafe();return}
   let ix=0,iy=0;if(keys.KeyW||keys.ArrowUp)iy+=1;if(keys.KeyS||keys.ArrowDown)iy-=1;if(keys.KeyD||keys.ArrowRight)ix+=1;if(keys.KeyA||keys.ArrowLeft)ix-=1;
-  if(TOUCH.on){ix+=TOUCH.x;iy-=TOUCH.y}if(P.mode!=='walk'){ix+=DRV.r-DRV.l;iy+=DRV.g}ix=clamp(ix,-1,1);iy=clamp(iy,-1,1);
+  if(TOUCH.on){ix+=TOUCH.x;iy-=TOUCH.y}if(P.mode!=='walk'){ix+=DRV.r-DRV.l;iy+=Math.max(DRV.g,DRV.u)-DRV.v}ix=clamp(ix,-1,1);iy=clamp(iy,-1,1);
   if(bmOpen||G.garageOpen||G.cardOpen||G.photo){ix=iy=0;jumpPressed=false}
   if(P.act&&P.mode!=='walk'){P.act=null;clipStop()}
   if(P.act){if(P.act.k==='sit'&&(ix||iy||jumpPressed))standUp();ix=iy=0;jumpPressed=false}
   const rev=P.mode!=='walk'&&TOUCH.jump&&document.body.classList.contains('drvBtns')&&P.fs<1.5;if(rev)iy=-1;   /* buttons layout: brake, and once stopped it reverses */
-  const hb=keys.Space||TOUCH.jump&&!rev;
+  const hb=keys.Space||TOUCH.jump&&!rev||DRV.b&&P.mode!=='walk';
   P.slip=0;
   if(P.mode!=='walk'){
     const fx=Math.sin(P.h),fz=Math.cos(P.h),lx=Math.cos(P.h),lz=-Math.sin(P.h);
@@ -3127,6 +3131,7 @@ if(isTouch){const joy=$('#joy'),knob=$('#knob');let jid=null;
   const zoneHit=e=>e.clientX<innerWidth*.42&&e.clientY>innerHeight*.34;
   const startAt=e=>{jid=e.pointerId;const w=joy.offsetWidth,h=joy.offsetHeight;joy.style.left=clamp(e.clientX-w/2,4,innerWidth-w-4)+'px';joy.style.top=clamp(e.clientY-h/2,4,innerHeight-h-4)+'px';joy.style.bottom='auto';joy.classList.add('float');TOUCH.on=true;mv(e)};
   // the six tools fold into the Menu button; so does the ride picker, which closes once a ride is picked
+  $('#tRide').addEventListener('click',()=>{document.body.classList.remove('toolsOpen');document.body.classList.add('modesOpen')});
   $('#tMenu').addEventListener('click',()=>{document.body.classList.remove('toolsOpen','modesOpen');pausePanel()});
   $('#tools').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='bTime')setTimeout(()=>document.body.classList.remove('toolsOpen'),150)});
   $('#modes').addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>document.body.classList.remove('modesOpen'),150)});
@@ -3134,7 +3139,7 @@ if(isTouch){const joy=$('#joy'),knob=$('#knob');let jid=null;
   document.querySelectorAll('#tbtns button').forEach(b=>{const up=()=>b.classList.remove('dn');b.addEventListener('pointerdown',()=>{b.classList.add('dn');try{if(navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))navigator.vibrate(8)}catch(err){}});['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,up))});
   const tj=$('#tJump');tj.addEventListener('pointerdown',()=>{TOUCH.jump=true;jumpPressed=true});tj.addEventListener('pointerup',()=>TOUCH.jump=false);tj.addEventListener('pointercancel',()=>TOUCH.jump=false);
   $('#tHorn').addEventListener('pointerdown',horn);
-  for(const [id,k] of [['dL','l'],['dR','r'],['dG','g']]){const b=$('#'+id),on=v=>e=>{DRV[k]=v;b.classList.toggle('dn',!!v);if(v)try{b.setPointerCapture(e.pointerId)}catch(err){}};b.addEventListener('pointerdown',on(1));for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,on(0))}
+  for(const [id,k] of [['dL','l'],['dR','r'],['dU','u'],['dV','v'],['dG','g'],['dB','b']]){const b=$('#'+id),on=v=>e=>{DRV[k]=v;b.classList.toggle('dn',!!v);if(v)try{b.setPointerCapture(e.pointerId)}catch(err){}};b.addEventListener('pointerdown',on(1));for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,on(0))}
   const drvSet=v=>{let m=v;try{if(m)localStorage.setItem('drvLay',m);else m=localStorage.getItem('drvLay')||(IS_PHONE?'stick':'buttons')}catch(err){m=m||'stick'}document.body.classList.toggle('drvBtns',m==='buttons');$('#pDrv').textContent='Driving: '+(m==='buttons'?'buttons':'stick')};drvSet();$('#pDrv').hidden=false;
   $('#pDrv').addEventListener('click',()=>drvSet(document.body.classList.contains('drvBtns')?'stick':'buttons'));
   // there is no Use button: a tap on the prompt ("Tap here · ...") does what the prompt says
