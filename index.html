@@ -1449,6 +1449,21 @@ function busLoGeo(){if(busLoGeo.c)return busLoGeo.c;const op=[],tint=[],glass=[]
     const n=g.attributes.position.count,ca=new Float32Array(n*3);for(let i=0;i<n;i++){ca[i*3]=c.r*a[0];ca[i*3+1]=c.g*a[1];ca[i*3+2]=c.b*a[2]}g.setAttribute('color',new T.BufferAttribute(ca,3));op.push(g)}
   return busLoGeo.c={merged:op.length?T.BufferGeometryUtils.mergeBufferGeometries(op,false):null,tint,glass}}
 function texAvg(tex){const im=tex&&tex.image;if(!im)return [1,1,1];try{const c=mk(8,8),g=c.getContext('2d');g.drawImage(im,0,0,8,8);const d=g.getImageData(0,0,8,8).data;let r=0,gg=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];gg+=d[i+1];b+=d[i+2]}const n=d.length/4;return [r/n/255,gg/n/255,b/n/255]}catch(e){return [.7,.7,.7]}}
+/* A seated person facing +z, for drivers and passengers: boxes added to Builder bd under key k, so all the people in a vehicle are one draw.
+   (x,y,z): the seat surface under the hips. arms: 'wheel' reaches forward to a wheel or bar, otherwise the hands rest on the lap. r(): a seeded random. */
+const SEAT_SK=['#8d5524','#a9714b','#c68642','#e0ac69','#f1c27d','#7a4a21'],SEAT_SH=['#2f4f7a','#8c3b3b','#2e6b4f','#c8571b','#4a4a55','#7a4d8c','#1f6f8b','#b8903a','#d9d4c8','#f1ece2'];
+function seatRnd(n){return()=>{n=(n*1103515245+12345)&0x7fffffff;return n/0x7fffffff}}
+function seatFig(bd,k,x,y,z,arms,r,sh){const sk=SEAT_SK[Math.floor(r()*SEAT_SK.length)];sh=sh||SEAT_SH[Math.floor(r()*SEAT_SH.length)];
+  bd.add(k,new T.BoxGeometry(.36,.5,.24),sh,M4(x,y+.33,z-.04));
+  bd.add(k,new T.SphereGeometry(.105,8,6),sk,M4(x,y+.7,z));
+  bd.add(k,new T.SphereGeometry(.11,8,4,0,Math.PI*2,0,Math.PI*.5),'#17110c',M4(x,y+.735,z-.02));
+  bd.add(k,new T.BoxGeometry(.34,.15,.42),'#2b2f3a',M4(x,y+.07,z+.17));
+  bd.add(k,new T.BoxGeometry(.3,.4,.13),'#2b2f3a',M4(x,y-.13,z+.38));
+  for(const s of [-1,1])if(arms==='wheel')bd.add(k,new T.BoxGeometry(.08,.08,.4),sh,M4(x+s*.2,y+.42,z+.16,-.35,0,0));
+    else bd.add(k,new T.BoxGeometry(.08,.3,.1),sh,M4(x+s*.21,y+.27,z+.03,-.4,0,0))}
+/* the city bus (karosa model): a driver at its wheel and about half the seats taken; skip=[x,z] keeps the player's own seat clear */
+function busCrew(bd,r,skip){seatFig(bd,'p',.85,1.55,5.75,'wheel',r,'#d9d4c8');
+  for(let z=-5.4;z<4.6;z+=.85)for(const x of [-1.2,-.75,.75,1.2])if(r()<.45&&!(skip&&Math.abs(x-skip[0])<.3&&Math.abs(z-skip[1])<.6))seatFig(bd,'p',x,1.5,z,'lap',r)}
 // A seated rider, built once and instanced per vehicle: a shirt part and a skin part (each takes a colour per rider) and a
 // vertex-coloured part (hair, trousers, shoes). seat=[top of the seat, z of the hips], bar=[half spread, y, z] of the hand
 // grips, foot=[y, z] of the foot rest. The elbow drops just enough for a 31 cm upper arm and forearm to reach the grip.
@@ -1494,6 +1509,13 @@ function buildTraffic(){const hw=POLYS.filter(p=>p.k==='tru'&&p.L>60),inner=POLY
   trM.scootR=riderParts(counts.scoot||0,...(kitK.has('scoot')?[[.8,-.2],[.27,1.03,.48],[.33,.25]]:[[.985,-.22],[.3,1.07,.4],[.4,.12]]));
   if(counts.auto){const dr=riderParts(counts.auto,...(kitK.has('auto')?[[.72,.05],[.2,1.08,.56],[.34,.5],[.94,.78]]:[[.84,-.02],[.2,1.12,.5],[.4,.45]]));
     for(const t of TR)if(t.kind==='auto'){dr[0].setColorAt(t.i,C('#b59a6a'));dr[1].setColorAt(t.i,C(SKINS[t.i%SKINS.length]))}trM.auto.push(...dr)}   /* khaki, as auto drivers wear */
+  /* every car, truck and bus gets a driver, every auto a passenger in the back: one extra draw per kind, placed with the vehicle.
+     Seats are measured on the kit models, so a kind that fell back to the built model goes without. */
+  const crew=(kind,f)=>{if(!counts[kind]||!trM[kind])return;const bd=new Builder();f(bd,seatRnd(kind.length*977+13));const g=bd.geo('p');if(g)trM[kind].push(inst(g,VC,counts[kind],{cast:true,layer:1}))};
+  if(kitK.has('car'))crew('car',(bd,r)=>seatFig(bd,'p',-.37,.6,-.3,'wheel',r));
+  if(kitK.has('truck'))crew('truck',bd=>{bd.add('p',new T.BoxGeometry(.42,.28,.01),'#3a5a8a',M4(-.5,2,3.765));bd.add('p',new T.SphereGeometry(.12,8,6),SEAT_SK[1],M4(-.5,2.3,3.765,0,0,0,1,1,.06))});   /* the cab is solid behind tinted glass: a driver's outline just inside the windscreen */
+  crew('bus',(bd,r)=>busCrew(bd,r,null));
+  if(kitK.has('auto'))crew('auto',(bd,r)=>seatFig(bd,'p',-.25,.66,-.75,'lap',r));
   for(const t of TR){if(t.kind==='car'&&!kitK.has('car'))trM.car[0].setColorAt(t.i,t.col);if(t.kind==='scoot'){if(!kitK.has('scoot'))trM.scoot[0].setColorAt(t.i,t.col);trM.scootR[0].setColorAt(t.i,t.shirt);trM.scootR[1].setColorAt(t.i,C(SKINS[t.i%SKINS.length]))}}
   // each vehicle keeps its own colours: every frame only the vehicles in view are packed into the first slots of their batch
   for(const t of TR){t.colM=[];t.colC=[];for(const m of [...trM[t.kind],...(t.kind==='scoot'?trM.scootR:[])])if(m.instanceColor){const c=new T.Color();m.getColorAt(t.i,c);t.colM.push(m);t.colC.push(c)}}}
@@ -4684,6 +4706,7 @@ function metroPax(bd,W,FL,secs,L,cab){
       bd.add('c',new T.BoxGeometry(.09,.38,.11),sk,M4(x-sd*.14,y+.24,z-.16));
     }
   }
+  if(cab)seatFig(bd,'c',0,FL+.45,10.1,'wheel',rf,'#2f4f7a');   /* the driver, in the cab ahead of its wall */
   for(const sd of [-1,1])for(let i=0;i<4;i++){          // a few standing at the rail
     if(rf()<.45)continue;
     const z=(rf()*2-1)*(L-2.6);
@@ -4935,10 +4958,10 @@ function buildPeds(){POLYS=MAPV.roads.map(polyOf);const lanes=POLYS.filter(p=>['
   if(RF){const W=RF.W,cy=W.CITY_Y+RFY,paths=[];
     RF.navRoads.forEach((r,i)=>{if(RF.navNames[i]&&RF.navNames[i]!=='Riverfront Road')return;const p=polyOf(r);if(p.L<40)return;p.y=cy;p.side=p.w/2+1.6;paths.push(p)});
     for(const s of [-1,1]){const p=polyOf([5,'prom',s*118+RFX,-W.ZMAX+RFZ,s*118+RFX,W.ZMAX+RFZ]);p.y=W.PROM_Y+RFY;p.side=0;p.prom=true;paths.push(p)}
-    const proms=paths.filter(p=>p.prom),tot=paths.reduce((a,p)=>a+p.L,0),N=IS_PHONE?180:420;
+    const proms=paths.filter(p=>p.prom),tot=paths.reduce((a,p)=>a+p.L,0),N=IS_PHONE?240:600;
     for(let i=0;i<N;i++){let r=rnd()*tot,pl=paths[0];for(const p of paths){r-=p.L;if(r<=0){pl=p;break}}if(rnd()<.3)pl=pick(proms);   /* about a third stroll the promenade */const g=rnd()<.45?'woman':'man';
       PED.push({pl,g,y:pl.y,mat:pick(PMATS[g]),s:rr(0,pl.L),dir:rnd()<.5?-1:1,v:rr(.7,1.4),off:(pl.prom?rr(-2,2):(pl.side+rr(0,.9))*(rnd()<.5?-1:1)),sc:rr(.92,1.04)*(g==='woman'?.95:1),ph:rr(0,6),stop:0,x:0,z:0,hd:0,d2:1e9,rig:null})}}
-  for(let i=0;i<(IS_PHONE?10:20);i++){const g=i%5<2?'woman':'man';const H=crowdRig(g);H.g=g;H.ped=null;H.root.visible=false;scene.add(H.root);RIGS.push(H)}
+  for(let i=0;i<(IS_PHONE?12:28);i++){const g=i%5<2?'woman':'man';const H=crowdRig(g);H.g=g;H.ped=null;H.root.visible=false;scene.add(H.root);RIGS.push(H)}
   if(!isTouch&&window.NPC)mpfbCrowd();   /* phones and tablets keep the light kit people: no 50 MB download */
   for(const g of ['man','woman']){const m=new T.MeshStandardMaterial({map:PMATS[g][0].map,roughness:.82});pedFar[g]=inst(PEOPLE_GEO[g],m,PED.length,{cast:false,layer:1});pedFar[g].count=0}}
 /* The new MakeHuman (MPFB) characters, loaded in the background (about 50 MB): once ready they take over the passers-by.
@@ -4947,7 +4970,7 @@ var MPLIB=null,HMP=null,HMPK='';   /* var: setMode reads HMP before this line ha
 /* each playable character gets its own fixed look (role picks the clothes, seed the face, hair and outfit); Boy and Girl also take PC.scale and PC.head */
 const PC_LOOK={gents:{role:'casual',seed:11},ladies:{role:'evening',seed:7},boy:{role:'student',seed:23},girl:{role:'student',seed:31}};
 function mpfbCrowd(){NPC.load({female:'characters_vehicles_web/mpfb_female.glb',male:'characters_vehicles_web/mpfb_male.glb'}).then(lib=>{MPLIB=lib;
-  const n={man:0,woman:0};for(const r of RIGS){if(n[r.g]++>=4)continue;const m=lib.create({sex:r.g==='woman'?'female':'male'});m.root.traverse(o=>{if(o.isMesh)o.castShadow=false});m.root.visible=false;scene.add(m.root);r.mp=m}   /* only the 8 nearest walkers are new characters (each one is heavy to draw); no shadows from them */}).catch(e=>console.warn('new characters failed, keeping the kit people',e))}
+  const n={man:0,woman:0};for(const r of RIGS){if(n[r.g]++>=6)continue;const m=lib.create({sex:r.g==='woman'?'female':'male'});m.root.traverse(o=>{if(o.isMesh)o.castShadow=false});m.root.visible=false;scene.add(m.root);r.mp=m}   /* only the 12 nearest walkers are new characters (each one is heavy to draw); no shadows from them */}).catch(e=>console.warn('new characters failed, keeping the kit people',e))}
 /* The hero on foot is a new character too: idle, walk and run only. Every other action (sitting, fighting, falling, riding, the bicycle and
    motorbike clips) still plays on the old body, which is swapped in for that moment. Ladies and Girl get the female body, Gents and Boy the male one. */
 /* phones: fetch only the hero's own body (10-13 MB), on first need; the old body stands in until it arrives */
@@ -5513,6 +5536,7 @@ function busLine(o){const N=NAV.nodes,want=o.want.filter(w=>w[1]);if(want.length
   R.stops.sort((a,b)=>a.s-b.s);R.stops.forEach((st,i)=>st.i=i);const smh=sb.mesh('bs',VC);if(smh)scene.add(smh);if(sgs.length)scene.add(new T.Mesh(T.BufferGeometryUtils.mergeBufferGeometries(sgs,false),sm));
   const LG=busLoGeo(),tintM=LG.tint.map(p=>{const m=p.m.clone();m.color=C(o.col);return m});
   for(let i=0;i<o.nb;i++){const g=new T.Group(),hi=new T.Group(),lo=new T.Group();for(const pt of ASSETS.karosa.parts){let m=pt.m;if(pt.tint){m=pt.m.clone();m.color=C(o.col)}const me=new T.Mesh(pt.g,m);me.castShadow=true;me.receiveShadow=true;hi.add(me)}
+    hi.add(new T.Mesh(BUSR.crew||(BUSR.crew=(()=>{const bd=new Builder();busCrew(bd,seatRnd(4242),[BUS_SEAT[0],BUS_SEAT[2]]);return bd.geo('p')})()),VC));   /* driver and passengers, the player's seat left free */
     if(LG.merged)lo.add(new T.Mesh(LG.merged,VC));LG.tint.forEach((p,j)=>lo.add(new T.Mesh(p.g,tintM[j])));for(const p of LG.glass)lo.add(new T.Mesh(p.g,p.m));lo.traverse(q=>{if(q.isMesh){q.castShadow=!IS_PHONE;q.receiveShadow=true}});g.add(hi,lo);lo.visible=false;
     const bdm=new T.Mesh(new T.PlaneGeometry(2.1,.36),new T.MeshBasicMaterial({map:boardTex(o.name,o.guj,'#14171c',384,66)}));bdm.position.set(0,3.25,7.1);g.add(bdm);scene.add(g);
     const s=R.L*i/o.nb;let nx=R.stops.findIndex(q=>q.s>s);if(nx<0)nx=0;R.buses.push({g,hi,lo,r:R,s,v:0,state:'drive',dwell:0,next:nx,x:0,z:0,h:0})}
